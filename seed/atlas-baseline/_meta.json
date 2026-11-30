@@ -1,0 +1,1063 @@
+{
+  "capturedAt": "2026-11-30T17:45:37.530Z",
+  "dbName": "university_schedule",
+  "collections": {
+    "academicterms": {
+      "count": 3,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "academicYear": 1,
+            "season": 1
+          },
+          "name": "academicYear_1_season_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "advisingscheduledrafts": {
+      "count": 5,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "term": 1
+          },
+          "name": "student_1_term_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "calendarconnections": {
+      "count": 1,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "user": 1
+          },
+          "name": "user_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "calendarevents": {
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "user": 1,
+            "googleSubject": 1,
+            "term": 1,
+            "slot": 1
+          },
+          "name": "user_1_googleSubject_1_term_1_slot_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "calendaroauthstates": {
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "user": 1
+          },
+          "name": "user_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "stateHash": 1
+          },
+          "name": "stateHash_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "expiresAt": 1
+          },
+          "name": "expiresAt_1",
+          "background": true,
+          "expireAfterSeconds": 0
+        }
+      ]
+    },
+    "courseofferings": {
+      "count": 33,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "courseId": 1,
+            "termId": 1
+          },
+          "name": "courseId_1_termId_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "courserecords": {
+      "count": 427,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1
+          },
+          "name": "student_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "course": 1,
+            "term": 1
+          },
+          "name": "student_1_course_1_term_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "courses": {
+      "count": 75,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "code": 1
+          },
+          "name": "code_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "courseslots": {
+      "count": 96,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ]
+    },
+    "deferredextrahourscharges": {
+      "count": 2,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "reference": 1
+          },
+          "name": "reference_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "request": 1
+          },
+          "name": "request_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "installment": 1,
+            "status": 1
+          },
+          "name": "installment_1_status_1",
+          "background": true
+        }
+      ]
+    },
+    "exitexamrequests": {
+      "count": 2,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "createdAt": -1
+          },
+          "name": "student_1_createdAt_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "course": 1
+          },
+          "name": "student_1_course_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "Pending"
+          }
+        }
+      ]
+    },
+    "extrahourspayments": {
+      "count": 3,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "request": 1
+          },
+          "name": "request_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "reference": 1
+          },
+          "name": "reference_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "extrahoursrequests": {
+      "count": 10,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "reference": 1
+          },
+          "name": "reference_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1
+          },
+          "name": "student_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "requestingAdvisor": 1,
+            "decision": 1,
+            "createdAt": -1
+          },
+          "name": "requestingAdvisor_1_decision_1_createdAt_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "createdAt": -1,
+            "_id": -1
+          },
+          "name": "createdAt_-1__id_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "requestingAdvisor": 1,
+            "submissionKey": 1
+          },
+          "name": "requestingAdvisor_1_submissionKey_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "submissionKey": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "v": 2,
+          "key": {
+            "settlementOption": 1,
+            "settlementStatus": 1,
+            "createdAt": -1
+          },
+          "name": "settlementOption_1_settlementStatus_1_createdAt_-1",
+          "background": true
+        }
+      ]
+    },
+    "graduationplans": {
+      "count": 6,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "advisor": 1,
+            "student": 1
+          },
+          "name": "advisor_1_student_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "Draft"
+          }
+        },
+        {
+          "v": 2,
+          "key": {
+            "advisor": 1,
+            "updatedAt": -1
+          },
+          "name": "advisor_1_updatedAt_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1,
+            "submittedAt": -1
+          },
+          "name": "status_1_submittedAt_-1",
+          "background": true
+        }
+      ]
+    },
+    "installmentledgerentries": {
+      "count": 3,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "installment": 1
+          },
+          "name": "installment_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "actor": 1,
+            "submissionKey": 1
+          },
+          "name": "actor_1_submissionKey_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "externalReference": 1
+          },
+          "name": "externalReference_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "kind": "Payment"
+          }
+        }
+      ]
+    },
+    "installmentplanassignments": {
+      "count": 6,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "academicYear": 1
+          },
+          "name": "student_1_academicYear_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "installmentplans": {
+      "count": 1,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ]
+    },
+    "mandatoryremovalrequests": {
+      "count": 6,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "createdAt": -1
+          },
+          "name": "student_1_createdAt_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1,
+            "createdAt": -1
+          },
+          "name": "status_1_createdAt_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "course": 1
+          },
+          "name": "student_1_course_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "Pending"
+          }
+        }
+      ]
+    },
+    "notificationevents": {
+      "count": 32,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "key": 1
+          },
+          "name": "key_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1,
+            "nextAttemptAt": 1
+          },
+          "name": "status_1_nextAttemptAt_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1,
+            "leaseUntil": 1
+          },
+          "name": "status_1_leaseUntil_1",
+          "background": true
+        }
+      ]
+    },
+    "notifications": {
+      "count": 135,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "user": 1
+          },
+          "name": "user_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "isRead": 1
+          },
+          "name": "isRead_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "eventKey": 1,
+            "user": 1
+          },
+          "name": "eventKey_1_user_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "eventKey": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "probationwarnings": {
+      "count": 1,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "term": 1
+          },
+          "name": "student_1_term_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1,
+            "nextAttemptAt": 1
+          },
+          "name": "status_1_nextAttemptAt_1",
+          "background": true
+        }
+      ]
+    },
+    "scheduleactivitylogs": {
+      "count": 11,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1
+          },
+          "name": "student_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1
+          },
+          "name": "studentId_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "action": 1
+          },
+          "name": "action_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "occurredAt": 1
+          },
+          "name": "occurredAt_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "occurredAt": -1
+          },
+          "name": "occurredAt_-1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "scheduleVersion": -1
+          },
+          "name": "student_1_scheduleVersion_-1",
+          "background": true
+        }
+      ]
+    },
+    "scheduletemplates": {
+      "count": 36,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "major": 1,
+            "semester": 1,
+            "studyGroup": 1,
+            "termId": 1
+          },
+          "name": "major_1_semester_1_studyGroup_1_termId_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "schedulingpreferences": {
+      "count": 4,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "term": 1
+          },
+          "name": "student_1_term_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "semesterstandings": {
+      "count": 14,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "term": 1
+          },
+          "name": "student_1_term_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "ordinal": 1
+          },
+          "name": "student_1_ordinal_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "checkPending": 1
+          },
+          "name": "checkPending_1",
+          "background": true
+        }
+      ]
+    },
+    "slotchangerequests": {
+      "count": 12,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "currentSlot": 1
+          },
+          "name": "student_1_currentSlot_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "Pending"
+          }
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "createdAt": -1
+          },
+          "name": "student_1_createdAt_-1",
+          "background": true
+        }
+      ]
+    },
+    "students": {
+      "count": 22,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "email": 1
+          },
+          "name": "email_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1
+          },
+          "name": "studentId_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "studentschedules": {
+      "count": 220,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "slotId": 1
+          },
+          "name": "studentId_1_slotId_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "swaprequests": {
+      "count": 6,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "requesterId": 1
+          },
+          "name": "requesterId_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "termId": 1
+          },
+          "name": "termId_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "requesterId": 1,
+            "termId": 1
+          },
+          "name": "requesterId_1_termId_1",
+          "background": true,
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "Open"
+          }
+        }
+      ]
+    },
+    "universityinstallments": {
+      "count": 12,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "reference": 1
+          },
+          "name": "reference_1",
+          "background": true,
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1,
+            "status": 1,
+            "dueDate": 1,
+            "_id": 1
+          },
+          "name": "student_1_status_1_dueDate_1__id_1",
+          "background": true
+        }
+      ]
+    },
+    "users": {
+      "count": 30,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "email": 1
+          },
+          "name": "email_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "wallets": {
+      "count": 13,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1
+          },
+          "name": "student_1",
+          "background": true,
+          "unique": true
+        }
+      ]
+    },
+    "wallettransactions": {
+      "count": 25,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "wallet": 1
+          },
+          "name": "wallet_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "student": 1
+          },
+          "name": "student_1",
+          "background": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "notificationPending": 1,
+            "createdAt": 1
+          },
+          "name": "notificationPending_1_createdAt_1",
+          "background": true
+        }
+      ]
+    }
+  }
+}
