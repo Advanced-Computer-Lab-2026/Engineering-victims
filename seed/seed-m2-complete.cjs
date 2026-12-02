@@ -1308,6 +1308,31 @@ async function augmentForMilestone2() {
   };
   await eh5CanDef.save();
 
+  // Req 55: Ensure Omar Nabil (64-20046) has Winter, Spring, Summer, First Makeup, and Second Makeup in 2023/2024
+  const omarTranscriptStudent = await Student.findOne({ studentId: '64-20046' });
+  const phys202 = courseByCode.get('PHYS 202');
+  const elct201 = courseByCode.get('ELCT 201');
+  if (omarTranscriptStudent && phys202 && elct201) {
+    await CourseRecord.updateOne(
+      { student: omarTranscriptStudent._id, course: phys202._id, term: '2023/2024 Spring' },
+      { $set: { grade: 'F' } }
+    );
+    await CourseRecord.updateOne(
+      { student: omarTranscriptStudent._id, course: phys202._id, term: '2023/2024 First Makeup' },
+      { $setOnInsert: { status: 'Completed', grade: 'F', semester: 2 } },
+      { upsert: true }
+    );
+    await CourseRecord.updateOne(
+      { student: omarTranscriptStudent._id, course: phys202._id, term: '2023/2024 Second Makeup' },
+      { $setOnInsert: { status: 'Completed', grade: 'B-', semester: 2 } },
+      { upsert: true }
+    );
+    await CourseRecord.updateOne(
+      { student: omarTranscriptStudent._id, course: elct201._id, term: '2023/2024 Spring' },
+      { $set: { term: '2023/2024 Summer' } }
+    );
+  }
+
   // Final pass: reconcile every CourseSlot.assignedCount from real StudentSchedule rows
   const reconciled = await reconcileAllSlotCounts();
 
