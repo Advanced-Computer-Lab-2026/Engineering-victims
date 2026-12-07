@@ -105,7 +105,7 @@ interface StatsResponse {
 
 /** Request groups from /api/coordinator/pending-work that need a staff decision. Completed swaps are left out. */
 const REQUEST_TYPES: Record<string, { label: string; tone: BadgeTone; to: string }> = {
-  'Normal-Student Group Swaps (Open)': { label: 'Group swap', tone: 'indigo', to: '/coordinator/queue' },
+  'Normal-Student Group Swaps (Open)': { label: 'Group swap', tone: 'indigo', to: '/coordinator/pending-work' },
   'Advising Slot-Change Requests': { label: 'Slot change', tone: 'sky', to: '/slot-change-review' },
   'Extra-Hours Approval & Settlement Requests': { label: 'Extra hours', tone: 'amber', to: '/extra-hours-requests' },
   'Submitted Graduation Plans': { label: 'Graduation plan', tone: 'emerald', to: '/graduation-plans' },
@@ -198,7 +198,7 @@ export const StaffOverview: React.FC<{ user: SessionUser }> = ({ user }) => {
             detail="Review or slot change pending"
             icon={<Hourglass className="h-4 w-4" aria-hidden />}
             tone="amber"
-            onClick={() => navigate('/coordinator/queue')}
+            onClick={() => navigate('/coordinator/queue?stage=Review')}
           />
           <StatCard
             label="Requests for staff"
