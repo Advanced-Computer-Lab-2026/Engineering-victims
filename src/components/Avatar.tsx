@@ -83,4 +83,26 @@ const Avatar: React.FC<AvatarProps> = ({ name, size = 32, className = '' }) => {
   );
 };
 
+/** Overlapping faces with a "+N" overflow. Decorative: the count or names it stands for are always written next to it. */
+export const AvatarStack: React.FC<{ names: string[]; size?: number; max?: number }> = ({ names, size = 24, max = 4 }) => (
+  <span className="flex items-center" aria-hidden>
+    {names.slice(0, max).map((name, index) => (
+      <Avatar
+        key={`${name}-${index}`}
+        name={name}
+        size={size}
+        className={`ring-2 ring-surface-container-low ${index ? '-ml-2' : ''}`}
+      />
+    ))}
+    {names.length > max && (
+      <span
+        style={{ width: size, height: size }}
+        className="-ml-2 flex items-center justify-center rounded-full bg-surface-container-highest text-caption font-semibold text-on-surface-variant ring-2 ring-surface-container-low"
+      >
+        +{names.length - max}
+      </span>
+    )}
+  </span>
+);
+
 export default Avatar;
