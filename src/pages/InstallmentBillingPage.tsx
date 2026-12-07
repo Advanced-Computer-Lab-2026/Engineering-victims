@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { ChevronRight, RotateCcw } from 'lucide-react';
 import { useSession } from '../hooks/useSession';
 import PageHeader from '../components/PageHeader';
 import Card from '../components/ui/Card';
@@ -56,7 +56,7 @@ const InstallmentBillingPage: React.FC = () => {
     <PageHeader title={staff ? 'Installment billing' : 'My installments'} description="Tuition installments, additional charges and recorded payments." onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))} meta={<CustomButton variant="secondary" size="sm" onClick={refreshRows} isLoading={isRefreshing} disabled={busy} icon={<RotateCcw className="h-4 w-4" aria-hidden />}>Refresh</CustomButton>} />
     {error && <div className="mb-4"><AlertBanner tone="error">{error}</AlertBanner></div>}{success && <div className="mb-4"><AlertBanner tone="success">{success}</AlertBanner></div>}
     {staff && <div className="mb-6 space-y-4">
-      <Card className="p-5"><details><summary className="cursor-pointer font-semibold text-white">Create an installment plan</summary>
+      <Card className="p-5"><details className="group"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-on-surface [&::-webkit-details-marker]:hidden"><ChevronRight className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden />Create an installment plan</summary>
         <form className="mt-4 space-y-3" onSubmit={(event) => { event.preventDefault(); void run(() => createBillingPlan({ name, academicYear: year, entries: entries.map((entry) => ({ ...entry, baseAmount: Number(entry.baseAmount) })) })); }}>
           <fieldset disabled={busy} className="space-y-3"><CustomInput label="Plan name" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /><CustomInput label="Academic year (YYYY/YYYY)" placeholder="2026/2027" required pattern="[0-9]{4}/[0-9]{4}" value={year} onChange={(event) => setYear(event.target.value)} />
             {entries.map((entry, index) => <div key={index} className="grid gap-3 sm:grid-cols-3"><CustomInput label={`Installment ${index + 1} name`} required value={entry.label} onChange={(event) => setEntries((items) => items.map((item, i) => i === index ? { ...item, label: event.target.value } : item))} /><CustomInput label={`Installment ${index + 1} due date`} type="date" required value={entry.dueDate} onChange={(event) => setEntries((items) => items.map((item, i) => i === index ? { ...item, dueDate: event.target.value } : item))} /><CustomInput label={`Installment ${index + 1} tuition (EGP)`} type="number" min="0" step="0.01" required value={entry.baseAmount} onChange={(event) => setEntries((items) => items.map((item, i) => i === index ? { ...item, baseAmount: event.target.value } : item))} /></div>)}

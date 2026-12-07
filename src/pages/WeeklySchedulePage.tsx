@@ -720,11 +720,11 @@ const WeeklySchedulePage: React.FC = () => {
 
 const SessionCard: React.FC<{ session: ScheduleSession }> = ({ session }) => (
   <div className={`mb-1 rounded-lg border p-2 last:mb-0 ${TYPE_STYLE[session.slotType].card}`}>
-    <p className="flex items-center justify-between gap-1">
+    <p className="flex flex-wrap items-baseline justify-between gap-x-1.5">
       <span className="whitespace-nowrap font-mono text-caption font-semibold text-on-surface">{session.courseCode}</span>
-      <span className="truncate text-caption uppercase tracking-eyebrow text-on-surface">{session.slotType}</span>
+      <span className="text-caption uppercase tracking-eyebrow text-on-surface">{session.slotType}</span>
     </p>
-    <p className="mt-0.5 truncate text-caption text-on-surface" title={session.courseName}>
+    <p className="mt-0.5 break-words text-caption text-on-surface">
       {session.courseName}
     </p>
     <p className="mt-1 flex items-center gap-1 text-caption text-on-surface">
@@ -736,8 +736,8 @@ const SessionCard: React.FC<{ session: ScheduleSession }> = ({ session }) => (
       {session.startTime}–{session.endTime}
     </p>
     {session.instructor && (
-      <p className="flex items-center gap-1 truncate text-caption text-on-surface-variant">
-        <UserRound className="h-3 w-3 shrink-0" aria-hidden />
+      <p className="flex items-start gap-1 text-caption text-on-surface-variant">
+        <UserRound className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
         {session.instructor}
       </p>
     )}
