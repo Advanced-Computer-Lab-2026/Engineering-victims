@@ -40,6 +40,26 @@
     background: color-mix(in srgb, var(--color-scrim) 65%, transparent);
   }
 
+  /* Department pattern (decisions/008): the text colour shows through a
+     small SVG mask, so a department never depends on hue alone. No gradient. */
+  .dept-pattern {
+    background-color: currentColor;
+    -webkit-mask-size: 6px 6px;
+    mask-size: 6px 6px;
+  }
+  .dept-pattern-dots {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='3' cy='3' r='1.6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='3' cy='3' r='1.6'/%3E%3C/svg%3E");
+  }
+  .dept-pattern-stripes {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1l2-2M0 6l6-6M5 7l2-2' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1l2-2M0 6l6-6M5 7l2-2' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+  }
+  .dept-pattern-rings {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='3' cy='3' r='1.8' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='3' cy='3' r='1.8' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E");
+  }
+
   /* First focusable element on the app shell. Visible only on focus. */
   .skip-link {
     position: absolute;

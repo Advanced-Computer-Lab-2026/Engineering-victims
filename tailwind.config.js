@@ -84,6 +84,13 @@ export default {
         'on-info': 'var(--color-on-info)',
         'info-container': 'var(--color-info-container)',
         'on-info-container': 'var(--color-on-info-container)',
+        // Department colour (decisions/008). Project roles, so they read brand.css directly.
+        'dept-math': 'var(--brand-dept-math)',
+        'dept-math-container': 'var(--brand-dept-math-container)',
+        'on-dept-math-container': 'var(--brand-on-dept-math-container)',
+        'dept-dmet': 'var(--brand-dept-dmet)',
+        'dept-dmet-container': 'var(--brand-dept-dmet-container)',
+        'on-dept-dmet-container': 'var(--brand-on-dept-dmet-container)',
         surface: 'var(--color-surface)',
         'on-surface': 'var(--color-on-surface)',
         'surface-variant': 'var(--color-surface-variant)',

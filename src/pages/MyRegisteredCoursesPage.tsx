@@ -7,6 +7,7 @@ import AlertBanner from '../components/ui/AlertBanner';
 import EmptyState from '../components/ui/EmptyState';
 import CustomButton from '../components/ui/CustomButton';
 import CourseDetailDrawer from '../components/CourseDetailDrawer';
+import CourseTile from '../components/CourseTile';
 import { Course, SlotChangeEligibility } from '../lib/types';
 import { useSession } from '../hooks/useSession';
 import { fetchSlotChangeEligibility } from '../lib/slotChangeRequestsService';
@@ -143,7 +144,9 @@ const MyRegisteredCoursesPage: React.FC = () => {
                 <tbody className="divide-y divide-outline-variant">
                   {courses.map((course) => (
                     <tr key={course.id} className="transition-colors hover:bg-surface-container">
-                      <td className="px-4 py-3 font-mono font-semibold text-primary">{course.code}</td>
+                      <td className="px-4 py-3">
+                        <CourseTile courseCode={course.code} />
+                      </td>
                       <td className="px-4 py-3 text-on-surface">{course.name}</td>
                       <td className="px-4 py-3 text-right text-on-surface">{course.creditHours}</td>
                       <td className="px-4 py-3 text-right">

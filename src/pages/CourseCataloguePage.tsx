@@ -10,6 +10,7 @@ import CustomButton from '../components/ui/CustomButton';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import EmptyState from '../components/ui/EmptyState';
 import Select from '../components/ui/Select';
+import CourseTile from '../components/CourseTile';
 import { ApiError } from '../lib/api';
 import { fetchCourses, deleteCourse } from '../lib/coursesService';
 import { recommendedSemesterFor, recommendedSemesterLabel } from '../lib/courseSemester';
@@ -338,8 +339,8 @@ const CourseCataloguePage: React.FC = () => {
                       className="cursor-pointer transition-colors hover:bg-surface-container"
                     >
                       <td className="px-4 py-3">
-                        <div className="font-mono text-body font-semibold text-primary">{course.code}</div>
-                        <div className="text-caption text-on-surface-variant">{course.name}</div>
+                        <CourseTile courseCode={course.code} />
+                        <div className="mt-1 text-caption text-on-surface-variant">{course.name}</div>
                       </td>
                       <td className="px-4 py-3">
                         <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{COURSE_TYPE_LABEL[course.courseType]}</Badge>

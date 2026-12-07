@@ -47,5 +47,5 @@ From the Dribbble references we took faces in lists and coloured course chips. W
 ### Follow-up
 
 - [x] States covered: a face needs only a name. An empty name gives a neutral face.
-- [ ] Contrast of department colours measured in both themes (3:1 for shapes, 4.5:1 for text)
-- [ ] Screens checked in both themes
+- [x] Contrast of department colours measured in both themes (3:1 for shapes, 4.5:1 for text). Text on its container: 13.3:1 light, 7.3:1 dark. Pattern swatch on its container: 4.9 to 5.7:1.
+- [x] Screens checked in both themes (timetable, my courses, catalogue, queue, student record)
