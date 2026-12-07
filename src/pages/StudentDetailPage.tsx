@@ -23,7 +23,8 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import StudentScheduleHistorySection from '../components/StudentScheduleHistorySection';
 import AdvisingOverviewPanel from '../components/AdvisingOverviewPanel';
 import ExtraHoursRequestPanel from '../components/ExtraHoursRequestPanel';
-import PageHeader from '../components/PageHeader';
+import Avatar from '../components/Avatar';
+import WorkflowSteps from '../components/WorkflowSteps';
 import AlertBanner from '../components/ui/AlertBanner';
 import Badge, { type BadgeTone } from '../components/ui/Badge';
 import Card from '../components/ui/Card';
@@ -193,11 +194,32 @@ const StudentDetailPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader
-        title={student?.fullName ?? 'Student details'}
-        description={student ? `${student.studentId} · ${student.major}` : 'Loading student record...'}
-        meta={
-          student ? (
+      {/* Flat cover band (no gradient, decisions/008) with the student's face over it. */}
+      <Card className="mb-6 overflow-hidden">
+        <div className="h-20 bg-primary-container" aria-hidden />
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-5">
+          {student && (
+            <Avatar name={student.fullName} size={80} className="-mt-10 self-start ring-4 ring-surface-container-low" />
+          )}
+          <div className="w-full min-w-0 md:w-auto md:flex-1 md:pt-3">
+            <h1 className="text-h2 font-bold tracking-tight text-on-surface md:text-h1">
+              {student?.fullName ?? 'Student details'}
+            </h1>
+            <p className="mt-1 text-body text-on-surface-variant">
+              {student
+                ? `${student.studentId} · ${student.major} · Semester ${student.currentSemester}`
+                : 'Loading student record...'}
+            </p>
+            {student && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <StatusPill state={student.isActive ? 'active' : 'inactive'} />
+                <Badge tone={isAdvisingStudent ? 'indigo' : 'sky'}>{student.studentType}</Badge>
+                <Badge tone={STANDING_TONE[student.academicStanding] ?? 'neutral'}>{student.academicStanding}</Badge>
+                {isMyStudent && <Badge tone="indigo">Your student</Badge>}
+              </div>
+            )}
+          </div>
+          {student && (
             <div className="flex flex-wrap items-center gap-2">
               {canViewSchedule && (
                 <CustomButton
@@ -240,9 +262,9 @@ const StudentDetailPage: React.FC = () => {
                 </CustomButton>
               )}
             </div>
-          ) : undefined
-        }
-      />
+          )}
+        </div>
+      </Card>
 
       <div className="space-y-5">
         {error && (
@@ -268,16 +290,7 @@ const StudentDetailPage: React.FC = () => {
           <>
             <div className="grid gap-5 xl:grid-cols-3">
               <Card tone="raised" className="p-6 xl:col-span-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill state={student.isActive ? 'active' : 'inactive'} />
-                  <Badge tone={isAdvisingStudent ? 'indigo' : 'sky'}>{student.studentType}</Badge>
-                  <Badge tone={STANDING_TONE[student.academicStanding] ?? 'neutral'}>
-                    {student.academicStanding}
-                  </Badge>
-                  {isMyStudent && <Badge tone="indigo">Your student</Badge>}
-                </div>
-
-                <h2 className="mt-5 text-h3 font-bold text-on-surface">Academic</h2>
+                <h2 className="text-h3 font-bold text-on-surface">Academic</h2>
                 <dl className="mt-1 grid gap-x-8 md:grid-cols-2">
                   <DetailRow icon={<Mail className="h-4 w-4" />} label="GUC email">
                     {student.email}
@@ -290,12 +303,15 @@ const StudentDetailPage: React.FC = () => {
                   </DetailRow>
                   <DetailRow icon={<UserRound className="h-4 w-4" />} label="Assigned advisor">
                     {student.assignedAdvisor ? (
-                      <>
-                        <span className="block text-on-surface">{student.assignedAdvisor.fullName}</span>
-                        <span className="block text-caption text-on-surface-variant">
-                          {student.assignedAdvisor.email}
+                      <span className="flex items-center gap-2.5">
+                        <Avatar name={student.assignedAdvisor.fullName} size={32} />
+                        <span className="min-w-0">
+                          <span className="block text-on-surface">{student.assignedAdvisor.fullName}</span>
+                          <span className="block break-words text-caption text-on-surface-variant">
+                            {student.assignedAdvisor.email}
+                          </span>
                         </span>
-                      </>
+                      </span>
                     ) : (
                       <span className="text-on-surface-variant">Not assigned</span>
                     )}
@@ -406,6 +422,20 @@ const StudentDetailPage: React.FC = () => {
                     </span>
                   </DetailRow>
                 </dl>
+                {isAdvisingStudent && (
+                  <>
+                    <h3 className="mt-4 text-caption font-semibold uppercase tracking-eyebrow text-on-surface-variant">
+                      Steps
+                    </h3>
+                    <div className="mt-2">
+                      <WorkflowSteps
+                        workflowStatus={student.workflowStatus}
+                        studentName={student.fullName}
+                        advisorName={student.assignedAdvisor?.fullName ?? null}
+                      />
+                    </div>
+                  </>
+                )}
               </Card>
             </div>
 
