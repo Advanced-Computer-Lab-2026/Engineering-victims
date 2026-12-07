@@ -123,7 +123,6 @@ const CourseOfferingsPage: React.FC = () => {
       <PageHeader
         title="Course Offerings"
         description="Manage the specific instances of courses offered in each academic term."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex flex-wrap items-center gap-2">
             <CustomButton

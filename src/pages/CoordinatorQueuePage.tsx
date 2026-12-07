@@ -60,7 +60,6 @@ export default function CoordinatorQueuePage() {
       <PageHeader
         title="Approval Queue"
         description="Students awaiting coordinator decision on their scheduling workflow"
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

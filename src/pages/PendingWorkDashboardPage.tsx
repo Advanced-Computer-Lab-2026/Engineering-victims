@@ -144,7 +144,6 @@ const PendingWorkDashboardPage: React.FC = () => {
       <PageHeader
         title="Pending-Work Dashboard"
         description="Every student’s system-derived workflow status, blocking step, and requests awaiting action, grouped by student type, request type, and Advisor."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

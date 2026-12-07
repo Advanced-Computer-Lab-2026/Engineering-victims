@@ -152,7 +152,6 @@ const AdvisingStudentsPage: React.FC = () => {
       <PageHeader
         title="All Advising Students"
         description="Every advising student, including those assigned to other advisors, and where each one sits in the workflow."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

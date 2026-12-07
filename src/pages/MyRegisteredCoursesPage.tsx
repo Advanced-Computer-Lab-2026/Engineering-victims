@@ -85,7 +85,6 @@ const MyRegisteredCoursesPage: React.FC = () => {
             ? `Courses you are registered for in ${term.academicYear} ${term.season}.`
             : 'List of courses you are currently registered for this term.'
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

@@ -181,7 +181,6 @@ const CourseCataloguePage: React.FC = () => {
       <PageHeader
         title="Course Catalogue"
         description="Every course students can be scheduled into. Select a course to see its details or edit it."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex flex-wrap gap-2">
             <CustomButton

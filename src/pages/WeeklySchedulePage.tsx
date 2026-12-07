@@ -481,7 +481,6 @@ const WeeklySchedulePage: React.FC = () => {
             ? `Weekly schedule for ${data.term.label}: lectures, tutorials and labs with their times and rooms.`
             : 'Lectures, tutorials and labs with their times and rooms.'
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex gap-2">
             {!isOwn &&

@@ -137,7 +137,6 @@ const DashboardPage: React.FC = () => {
       <PageHeader
         title={`Welcome back, ${firstName}`}
         description={user ? `${user.role} | ${user.email}` : undefined}
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

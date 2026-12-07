@@ -196,7 +196,6 @@ const StudentDetailPage: React.FC = () => {
       <PageHeader
         title={student?.fullName ?? 'Student details'}
         description={student ? `${student.studentId} · ${student.major}` : 'Loading student record...'}
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           student ? (
             <div className="flex flex-wrap items-center gap-2">

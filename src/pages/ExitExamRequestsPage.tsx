@@ -61,7 +61,6 @@ const ExitExamRequestsPage: React.FC = () => {
       <PageHeader
         title="Exit-exam requests"
         description="Review requests for a single remaining failed course and provide a response note."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

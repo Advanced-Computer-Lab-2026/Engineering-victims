@@ -210,7 +210,6 @@ const NotificationsPage: React.FC = () => {
             </CustomButton>
           </div>
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       <div className="w-full max-w-6xl space-y-4">

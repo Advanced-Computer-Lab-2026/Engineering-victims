@@ -98,7 +98,6 @@ const EligibleSwapGroupsPage: React.FC = () => {
       <PageHeader
         title="Eligible Swap Groups"
         description="View other study groups with the exact same course set that you can swap your schedule with."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex flex-wrap items-center gap-2">
             <CustomButton

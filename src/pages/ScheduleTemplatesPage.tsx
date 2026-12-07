@@ -235,7 +235,6 @@ const ScheduleTemplatesPage: React.FC = () => {
       <PageHeader
         title="Standard Schedule Groups"
         description="Create and publish group schedules, then assign normal students to build their processed schedules."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={view === 'students' ? (
           <CustomButton variant="secondary" size="sm" onClick={loadStudents} isLoading={isLoadingStudents} icon={<RotateCcw className="h-4 w-4" aria-hidden />}>Refresh</CustomButton>
         ) : undefined}

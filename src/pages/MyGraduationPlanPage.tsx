@@ -82,7 +82,6 @@ const MyGraduationPlanPage: React.FC = () => {
       <PageHeader
         title="My Graduation Plan"
         description="The plan your Advisor prepared and the Coordinator accepted."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

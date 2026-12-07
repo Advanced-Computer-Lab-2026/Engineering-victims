@@ -95,7 +95,6 @@ const CourseAvailabilityPage: React.FC = () => {
       <PageHeader
         title="Course Slot Availability"
         description="Select a published course offering to review lecture, tutorial and lab slots with live remaining capacity."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

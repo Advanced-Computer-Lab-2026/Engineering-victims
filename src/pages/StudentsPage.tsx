@@ -119,7 +119,6 @@ const StudentsPage: React.FC = () => {
             ? 'The students assigned to you and where they sit in the scheduling workflow.'
             : 'Every GUC student and where they sit in the scheduling workflow.'
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

@@ -171,7 +171,6 @@ const AcademicHistoryPage: React.FC = () => {
       <PageHeader
         title={isOwn ? 'My Academic History' : student ? `${student.fullName}'s Academic History` : 'Academic History'}
         description="Completed courses with grades, current courses and the courses still remaining."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           student && (
             <div className="flex flex-wrap gap-2">
