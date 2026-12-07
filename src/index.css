@@ -559,6 +559,8 @@
   table {
     border-collapse: collapse !important;
     width: 100% !important;
+    /* Screen tables keep a minimum width and scroll; on paper they must fit the page. */
+    min-width: 0 !important;
   }
 
   th, td {
