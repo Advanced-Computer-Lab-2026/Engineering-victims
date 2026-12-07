@@ -11,7 +11,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ApiError } from '../lib/api';
+import { ApiError, apiFetch } from '../lib/api';
 import { fetchStudents, formatRelative } from '../lib/studentsService';
 import { useSession } from '../hooks/useSession';
 import {
@@ -22,6 +22,8 @@ import {
   type StudentSummary,
   type StudentsResponse,
 } from '../lib/types';
+import Avatar from '../components/Avatar';
+import FilterTabs from '../components/FilterTabs';
 import PageHeader from '../components/PageHeader';
 import AlertBanner from '../components/ui/AlertBanner';
 import Badge from '../components/ui/Badge';
@@ -48,6 +50,16 @@ const StudentsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  /** Directory totals for the type tabs; staff only, and hidden if the call fails. */
+  const [typeCounts, setTypeCounts] = useState<{ total: number; normal: number; advising: number } | null>(null);
+  const isStaff = role === 'Coordinator' || role === 'Administrator';
+
+  useEffect(() => {
+    if (!isStaff) return;
+    apiFetch<{ stats: { total: number; normal: number; advising: number } }>('/api/students/stats')
+      .then(({ stats }) => setTypeCounts(stats))
+      .catch(() => setTypeCounts(null));
+  }, [isStaff]);
 
   const isFirstLoad = useRef(true);
 
@@ -137,6 +149,23 @@ const StudentsPage: React.FC = () => {
           <AlertBanner tone="error" title="Could not load students" onDismiss={() => setError(null)}>
             {error}
           </AlertBanner>
+        </div>
+      )}
+
+      {/* An Advisor's roster is advising students only, so the split means nothing there.
+          Same state as the "Student type" filter; counts cover the whole directory. */}
+      {isStaff && (
+        <div className="mb-4">
+          <FilterTabs
+            label="Filter by student type"
+            value={filters.studentType}
+            onChange={(value) => updateFilter('studentType', value)}
+            tabs={[
+              { value: '', label: 'All', count: typeCounts?.total },
+              { value: 'Normal Student', label: 'Normal', count: typeCounts?.normal },
+              { value: 'Advising Student', label: 'Advising', count: typeCounts?.advising },
+            ]}
+          />
         </div>
       )}
 
@@ -347,24 +376,29 @@ interface StudentRowProps {
 const StudentRow: React.FC<StudentRowProps> = ({ student, onSelect }) => (
   <tr className="group transition-colors hover:bg-surface-container">
     <td className="px-4 py-3">
-      <span className="flex flex-wrap items-center gap-2">
-        {/* Opens the student's record. */}
-        <button
-          type="button"
-          onClick={onSelect}
-          className="text-left font-medium text-on-surface underline-offset-4 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {student.fullName}
-        </button>
-        <Badge tone={student.studentType === 'Advising Student' ? 'indigo' : 'sky'}>
-          {student.studentType.replace(' Student', '')}
-        </Badge>
-      </span>
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-on-surface-variant">
-        <GraduationCap className="h-3 w-3 shrink-0" aria-hidden />
-        <span className="whitespace-nowrap font-mono text-on-surface">{student.studentId}</span>
-        <span className="max-w-48 truncate" title={student.email}>· {student.email}</span>
-      </span>
+      <div className="flex items-start gap-3">
+        <Avatar name={student.fullName} size={32} />
+        <div className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
+            {/* Opens the student's record. */}
+            <button
+              type="button"
+              onClick={onSelect}
+              className="text-left font-medium text-on-surface underline-offset-4 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {student.fullName}
+            </button>
+            <Badge tone={student.studentType === 'Advising Student' ? 'indigo' : 'sky'}>
+              {student.studentType.replace(' Student', '')}
+            </Badge>
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-on-surface-variant">
+            <GraduationCap className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="whitespace-nowrap font-mono text-on-surface">{student.studentId}</span>
+            <span className="max-w-48 truncate" title={student.email}>· {student.email}</span>
+          </span>
+        </div>
+      </div>
     </td>
     <td className="px-4 py-3 text-on-surface">
       {student.major}
@@ -372,7 +406,10 @@ const StudentRow: React.FC<StudentRowProps> = ({ student, onSelect }) => (
     </td>
     <td className="px-4 py-3 text-on-surface">
       {student.assignedAdvisor ? (
-        student.assignedAdvisor.fullName
+        <span className="flex items-center gap-2">
+          <Avatar name={student.assignedAdvisor.fullName} size={24} />
+          {student.assignedAdvisor.fullName}
+        </span>
       ) : (
         <span className="text-on-surface-variant">Unassigned</span>
       )}
