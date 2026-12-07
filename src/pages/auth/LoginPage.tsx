@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { LogIn, ShieldCheck } from 'lucide-react';
 import { ApiError, apiFetch } from '../../lib/api';
 import type { SessionUser } from '../../lib/types';
-import gucLogo from '../../../White GUC Logo with Colorful Emblem.png';
 import AlertBanner from '../../components/ui/AlertBanner';
 import Card from '../../components/ui/Card';
 import CustomButton from '../../components/ui/CustomButton';
@@ -71,14 +70,14 @@ const LoginPage: React.FC = () => {
     <div className="bg-surface relative flex min-h-dvh items-center justify-center px-4 py-10">
       {/* Opening beat on every load/refresh: spells GUC, then gets out of the way. */}
       <IntroOverlay />
-      <img
-        src={gucLogo}
-        alt="German University in Cairo"
-        className="absolute right-4 top-4 h-auto w-32 sm:right-8 sm:top-8 sm:w-40"
-      />
       <div className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <h1 className="text-h2 font-bold tracking-tight text-on-surface">Welcome back</h1>
+        <div className="mb-6 flex flex-col items-center text-center">
+          {/* The emblem sits on a dark tile in both themes, like the sidebar; the name is text, so it reads in light and dark. */}
+          <img src="/guc-emblem.png" alt="" width={56} height={56} className="h-14 w-14 rounded-xl bg-scrim" />
+          <p className="mt-3 text-caption font-medium uppercase tracking-eyebrow text-on-surface-variant">
+            German University in Cairo · USMS Portal
+          </p>
+          <h1 className="mt-4 text-h2 font-bold tracking-tight text-on-surface">Welcome back</h1>
           <p className="mt-1 text-body text-on-surface-variant">Sign in with your GUC credentials</p>
         </div>
 
