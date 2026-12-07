@@ -7,9 +7,8 @@
    ui-system/brand.example.css. This file is the only place a project changes
    colour or font; ui-system/tokens.css aliases these as --color-*.
 
-   The app is dark-only while the brand file still defines every role in both
-   schemes, as required by ui-system/check.sh and docs/using-the-system.md.
-   See decisions/002-indigo-dark-only.md.
+   Both schemes render: the device decides, unless the user picks Light or
+   Dark (data-theme on <html>). See decisions/007-light-and-dark-themes.md.
    ========================================================================== */
 
 :root {
@@ -78,9 +77,8 @@
 }
 
 /* ---------- Dark roles ------------------------------------------------
-   Both blocks are required. The app forces [data-theme="dark"] on <html>,
-   so the attribute block is the one that renders; the media query stays in
-   sync for completeness.
+   Both blocks are required and must stay identical: the media query serves
+   "follow the device", the attribute block serves a pinned Dark choice.
    -------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
