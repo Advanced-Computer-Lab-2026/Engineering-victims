@@ -307,7 +307,7 @@ const AdvisingStudentsPage: React.FC = () => {
       ) : (
         <Card tone="raised" className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[82rem] text-left text-body">
+            <table className="w-full min-w-[48rem] text-left text-body">
               <caption className="sr-only">
                 All advising students with their assigned advisor, advising reason, workflow status,
                 pending request, blocking step and last update
@@ -315,14 +315,8 @@ const AdvisingStudentsPage: React.FC = () => {
               <thead className="border-b border-outline-variant bg-surface-container-low text-caption uppercase tracking-eyebrow text-on-surface-variant">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">Student</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Student ID</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Major</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Sem.</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Assigned advisor</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Advising reason</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Advisor / reason</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Workflow status</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Pending request</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Blocking step</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Last update</th>
                   <th scope="col" className="px-4 py-3 text-right font-semibold">
                     <span className="sr-only">Actions</span>
@@ -376,14 +370,15 @@ const AdvisingStudentTableRow: React.FC<RowProps> = ({ student, onOpen }) => {
         >
           {student.fullName}
         </button>
-        <span className="mt-0.5 flex items-center gap-1 text-caption text-on-surface-variant">
-          <GraduationCap className="h-3 w-3" aria-hidden />
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-on-surface-variant">
+          <GraduationCap className="h-3 w-3 shrink-0" aria-hidden />
+          <span className="whitespace-nowrap font-mono text-on-surface">{student.studentId}</span>
+          <span>· {student.major} · Semester {student.currentSemester}</span>
+        </span>
+        <span className="block max-w-48 truncate text-caption text-on-surface-variant" title={student.email}>
           {student.email}
         </span>
       </td>
-      <td className="px-4 py-3 font-mono text-caption text-on-surface">{student.studentId}</td>
-      <td className="px-4 py-3 text-on-surface">{student.major}</td>
-      <td className="px-4 py-3 text-on-surface">{student.currentSemester}</td>
       <td className="px-4 py-3 text-on-surface">
         {student.assignedAdvisor ? (
           <span className="flex flex-wrap items-center gap-1.5">
@@ -393,56 +388,45 @@ const AdvisingStudentTableRow: React.FC<RowProps> = ({ student, onOpen }) => {
         ) : (
           <span className="text-on-surface-variant">Unassigned</span>
         )}
-      </td>
-      <td className="px-4 py-3 text-caption text-on-surface-variant">
-        {student.advisingReason ?? <span className="text-on-surface-variant">None recorded</span>}
+        <span className="mt-1 block text-caption text-on-surface-variant">
+          Reason: {student.advisingReason ?? 'none recorded'}
+        </span>
       </td>
       <td className="px-4 py-3">
         <StatusPill state={student.isActive ? 'active' : 'inactive'} workflowStatus={student.workflowStatus} />
-      </td>
-      <td className="px-4 py-3">
-        {student.pendingRequest === 'None' ? (
-          <span className="text-caption text-on-surface-variant">None</span>
-        ) : (
-          <Badge tone="amber">{student.pendingRequest}</Badge>
+        {student.pendingRequest !== 'None' && (
+          <span className="mt-1 block">
+            <Badge tone="amber">{student.pendingRequest}</Badge>
+          </span>
         )}
-      </td>
-      <td className="px-4 py-3 text-caption text-on-surface-variant">
-        {student.blockingStep ?? <span className="text-on-surface-variant">None</span>}
+        <span className="mt-1 block text-caption text-on-surface-variant">
+          Blocking: {student.blockingStep ?? 'none'}
+        </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-caption text-on-surface-variant" title={formatDate(student.lastUpdateAt)}>
         {formatRelative(student.lastUpdateAt)}
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-right">
-        <CustomButton variant="ghost" size="sm" onClick={onOpen}>
-          View
-        </CustomButton>
-        {/* Req 54: Advisors may open any advising student's academic history. */}
-        <CustomButton
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/academic-history/${student.id}`)}
-          icon={<ScrollText className="h-4 w-4" aria-hidden />}
-        >
-          History
-        </CustomButton>
-        {/* Req 31: the student's draft, review-ready or processed schedule. */}
-        <CustomButton
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/schedule/${student.id}`)}
-          icon={<CalendarDays className="h-4 w-4" aria-hidden />}
-        >
-          Schedule
-        </CustomButton>
-        <CustomButton
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/advising-schedules/${student.id}/draft`)}
-          icon={<FilePen className="h-4 w-4" aria-hidden />}
-        >
-          Draft
-        </CustomButton>
+        {/* Icon-only so the row fits; each button names the student for screen readers.
+            The student's name above opens their advising details (Req 53). */}
+        {[
+          // Req 54: Advisors may open any advising student's academic history.
+          { label: 'Academic history', to: `/academic-history/${student.id}`, Icon: ScrollText },
+          // Req 31: the student's draft, review-ready or processed schedule.
+          { label: 'Schedule', to: `/schedule/${student.id}`, Icon: CalendarDays },
+          { label: 'Draft', to: `/advising-schedules/${student.id}/draft`, Icon: FilePen },
+        ].map(({ label, to, Icon }) => (
+          <CustomButton
+            key={label}
+            variant="ghost"
+            size="sm"
+            className="w-11 !px-0"
+            onClick={() => navigate(to)}
+            aria-label={`${label} for ${student.fullName}`}
+            title={label}
+            icon={<Icon className="h-4 w-4" aria-hidden />}
+          />
+        ))}
       </td>
     </tr>
   );

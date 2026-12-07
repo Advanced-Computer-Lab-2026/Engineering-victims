@@ -282,17 +282,19 @@ const ScheduleTemplatesPage: React.FC = () => {
             ) : (
               <Card tone="raised" className="overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[38rem] text-left text-body">
+                  <table className="w-full text-left text-body">
                     <thead className="border-b border-outline-variant bg-surface-container-low text-caption uppercase text-on-surface-variant">
-                      <tr><th className="px-4 py-3 font-semibold">Major / Semester</th><th className="px-4 py-3 font-semibold">Group</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 text-right font-semibold">Actions</th></tr>
+                      <tr><th className="px-4 py-3 font-semibold">Major / Semester</th><th className="px-4 py-3 font-semibold">Group / Status</th><th className="px-4 py-3 text-right font-semibold">Actions</th></tr>
                     </thead>
                     <tbody className="divide-y divide-outline-variant">
                       {templates.map((template) => (
                         <tr key={template.id} className={`transition-colors hover:bg-surface-container ${selectedTemplateId === template.id ? 'bg-primary-container' : ''}`}>
                           <td className="px-4 py-3"><div className="font-medium text-on-surface">{template.major}</div><div className="text-caption text-on-surface-variant">Semester {template.semester}</div></td>
-                          <td className="px-4 py-3 text-on-surface">{template.studyGroup}<div className="text-caption text-on-surface-variant">{template.slots.length} slots</div></td>
-                          <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-caption font-semibold ${template.publicationStatus === 'Published' ? 'bg-success-container text-success' : 'bg-warning-container text-warning'}`}>{template.publicationStatus}</span></td>
-                          <td className="px-4 py-3 text-right"><div className="inline-flex items-center gap-1">
+                          <td className="px-4 py-3 text-on-surface">
+                            <div className="flex flex-wrap items-center gap-2">{template.studyGroup}<span className={`rounded-full px-2 py-1 text-caption font-semibold ${template.publicationStatus === 'Published' ? 'bg-success-container text-success' : 'bg-warning-container text-warning'}`}>{template.publicationStatus}</span></div>
+                            <div className="text-caption text-on-surface-variant">{template.slots.length} slots</div>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right"><div className="inline-flex items-center gap-1">
                             <button type="button" title="Edit template" aria-label={`Edit ${template.studyGroup}`} onClick={() => editTemplate(template)} className="flex h-11 w-11 items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"><Pencil className="h-4 w-4" aria-hidden /></button>
                             <button type="button" onClick={() => handlePublication(template)} className="rounded-md px-2.5 py-2 text-caption font-semibold text-primary hover:bg-surface-container hover:text-on-surface">{template.publicationStatus === 'Published' ? 'Unpublish' : 'Publish'}</button>
                           </div></td>

@@ -272,24 +272,17 @@ const StudentsPage: React.FC = () => {
         <>
           <Card tone="raised" className="overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[64rem] text-left text-body">
+              <table className="w-full min-w-[48rem] text-left text-body">
                 <caption className="sr-only">
                   GUC students and their scheduling workflow status
                 </caption>
                 <thead className="border-b border-outline-variant bg-surface-container-low text-caption uppercase tracking-eyebrow text-on-surface-variant">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">Student</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Student ID</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Type</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Major</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Sem.</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Advisor</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Blocking step</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Updated</th>
-                    <th scope="col" className="px-4 py-3 text-right font-semibold">
-                      <span className="sr-only">Actions</span>
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
@@ -355,26 +348,29 @@ interface StudentRowProps {
 const StudentRow: React.FC<StudentRowProps> = ({ student, onSelect }) => (
   <tr className="group transition-colors hover:bg-surface-container">
     <td className="px-4 py-3">
-      <button
-        type="button"
-        onClick={onSelect}
-        className="text-left font-medium text-on-surface underline-offset-4 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        {student.fullName}
-      </button>
-      <span className="mt-0.5 flex items-center gap-1 text-caption text-on-surface-variant">
-        <GraduationCap className="h-3 w-3" aria-hidden />
-        {student.email}
+      <span className="flex flex-wrap items-center gap-2">
+        {/* Opens the student's record. */}
+        <button
+          type="button"
+          onClick={onSelect}
+          className="text-left font-medium text-on-surface underline-offset-4 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {student.fullName}
+        </button>
+        <Badge tone={student.studentType === 'Advising Student' ? 'indigo' : 'sky'}>
+          {student.studentType.replace(' Student', '')}
+        </Badge>
+      </span>
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-on-surface-variant">
+        <GraduationCap className="h-3 w-3 shrink-0" aria-hidden />
+        <span className="whitespace-nowrap font-mono text-on-surface">{student.studentId}</span>
+        <span className="max-w-48 truncate" title={student.email}>· {student.email}</span>
       </span>
     </td>
-    <td className="px-4 py-3 font-mono text-caption text-on-surface">{student.studentId}</td>
-    <td className="px-4 py-3">
-      <Badge tone={student.studentType === 'Advising Student' ? 'indigo' : 'sky'}>
-        {student.studentType.replace(' Student', '')}
-      </Badge>
+    <td className="px-4 py-3 text-on-surface">
+      {student.major}
+      <span className="block text-caption text-on-surface-variant">Semester {student.currentSemester}</span>
     </td>
-    <td className="px-4 py-3 text-on-surface">{student.major}</td>
-    <td className="px-4 py-3 text-on-surface">{student.currentSemester}</td>
     <td className="px-4 py-3 text-on-surface">
       {student.assignedAdvisor ? (
         student.assignedAdvisor.fullName
@@ -384,17 +380,12 @@ const StudentRow: React.FC<StudentRowProps> = ({ student, onSelect }) => (
     </td>
     <td className="px-4 py-3">
       <StatusPill state={student.isActive ? 'active' : 'inactive'} workflowStatus={student.workflowStatus} />
-    </td>
-    <td className="px-4 py-3 text-caption text-on-surface-variant">
-      {student.blockingStep ?? <span className="text-on-surface-variant">None</span>}
+      <span className="mt-1 block text-caption text-on-surface-variant">
+        Blocking: {student.blockingStep ?? 'none'}
+      </span>
     </td>
     <td className="whitespace-nowrap px-4 py-3 text-caption text-on-surface-variant">
       {formatRelative(student.lastUpdateAt)}
-    </td>
-    <td className="px-4 py-3 text-right">
-      <CustomButton variant="ghost" size="sm" onClick={onSelect}>
-        View
-      </CustomButton>
     </td>
   </tr>
 );
