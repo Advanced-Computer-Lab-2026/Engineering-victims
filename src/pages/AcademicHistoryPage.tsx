@@ -558,7 +558,7 @@ const RemainingRow: React.FC<{ course: RemainingCourse }> = ({ course }) => (
       <span className="flex flex-wrap items-center gap-2">
         {course.name}
         {course.isRetake && <Badge tone="rose">Retake</Badge>}
-        {course.courseType === 'Huma' && <Badge tone="neutral">Huma</Badge>}
+        {course.courseType === 'Huma' && <Badge tone="neutral">Humanities</Badge>}
       </span>
     </td>
     <td className="px-4 py-3 text-right text-on-surface">{course.creditHours}</td>

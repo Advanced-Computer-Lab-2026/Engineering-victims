@@ -13,7 +13,7 @@ import Select from '../components/ui/Select';
 import { ApiError } from '../lib/api';
 import { fetchCourses, deleteCourse } from '../lib/coursesService';
 import { recommendedSemesterFor, recommendedSemesterLabel } from '../lib/courseSemester';
-import { COURSE_MAJORS, COURSE_SEASONS, COURSE_TYPES, type Course, type CourseImportResult } from '../lib/types';
+import { COURSE_MAJORS, COURSE_SEASONS, COURSE_TYPE_LABEL, COURSE_TYPES, type Course, type CourseImportResult } from '../lib/types';
 
 interface CourseFilters {
   courseType: string;
@@ -260,7 +260,7 @@ const CourseCataloguePage: React.FC = () => {
               placeholder="All types"
               value={filters.courseType}
               onChange={(event) => setFilters((current) => ({ ...current, courseType: event.target.value }))}
-              options={COURSE_TYPES.map((value) => ({ value, label: value }))}
+              options={COURSE_TYPES.map((value) => ({ value, label: COURSE_TYPE_LABEL[value] }))}
             />
             <Select
               label="Major"
@@ -343,7 +343,7 @@ const CourseCataloguePage: React.FC = () => {
                         <div className="text-caption text-on-surface-variant">{course.name}</div>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{course.courseType}</Badge>
+                        <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{COURSE_TYPE_LABEL[course.courseType]}</Badge>
                       </td>
                       <td className="px-4 py-3 text-on-surface">{course.creditHours}</td>
                       <td className="px-4 py-3 text-on-surface">

@@ -128,7 +128,9 @@ const DashboardPage: React.FC = () => {
     };
   }, [isNormalStudent, isStudent]);
 
-  const firstName = user?.fullName?.split(' ')[0] ?? 'there';
+  // "Dr. Karim Fahmy" greets as "Dr. Karim", not "Dr.".
+  const [first, second] = user?.fullName?.trim().split(/\s+/) ?? [];
+  const firstName = first && second && /^(dr|prof|eng)\.?$/i.test(first) ? `${first} ${second}` : first || 'there';
 
   return (
     <>
