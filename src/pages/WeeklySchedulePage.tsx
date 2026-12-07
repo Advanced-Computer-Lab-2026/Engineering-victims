@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { CalendarDays, Clock, Coffee, Download, Eye, FileText, Loader2, MapPin, Printer, RotateCcw, UserRound } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import CourseTile, { DeptSwatch, departmentStyle } from '../components/CourseTile';
 import PageHeader from '../components/PageHeader';
 import StudentPreferencesPanel from '../components/StudentPreferencesPanel';
 import CalendarSyncPanel from '../components/CalendarSyncPanel';
@@ -16,11 +17,11 @@ import { ApiError } from '../lib/api';
 import { fetchMySchedule, fetchStudentSchedule } from '../lib/weeklyScheduleService';
 import type { ScheduleSession, ScheduleStage, WeeklyScheduleResponse } from '../lib/types';
 
-/** Lecture, tutorial and lab read apart at a glance, in the grid and the list. */
-const TYPE_STYLE: Record<ScheduleSession['slotType'], { tone: BadgeTone; card: string }> = {
-  Lecture: { tone: 'indigo', card: 'border-primary bg-primary-container' },
-  Tutorial: { tone: 'sky', card: 'border-info bg-info-container' },
-  Lab: { tone: 'emerald', card: 'border-success bg-success-container' },
+/** Lecture, tutorial and lab read apart in the list; the grid colours blocks by department instead. */
+const TYPE_TONE: Record<ScheduleSession['slotType'], BadgeTone> = {
+  Lecture: 'indigo',
+  Tutorial: 'sky',
+  Lab: 'emerald',
 };
 
 const STAGE_INFO: Record<ScheduleStage, { tone: BadgeTone; label: string; staffNote: string }> = {
@@ -40,6 +41,29 @@ const STAGE_INFO: Record<ScheduleStage, { tone: BadgeTone; label: string; staffN
 const toMinutes = (time: string) => {
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
+};
+
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEK_MINUTES = 7 * 24 * 60;
+
+/** The first session starting from now, wrapping into next week. Null outside the term, so it never points at a week with no classes. */
+const findNextSession = (data: WeeklyScheduleResponse, now: Date) => {
+  if (!data.term || now < new Date(data.term.termStartDate) || now > new Date(data.term.termEndDate)) return null;
+  const nowAt = now.getDay() * 1440 + now.getHours() * 60 + now.getMinutes();
+  let next: { session: ScheduleSession; wait: number } | null = null;
+  for (const session of data.sessions) {
+    const wait = (WEEK.indexOf(session.dayOfWeek) * 1440 + toMinutes(session.startTime) - nowAt + WEEK_MINUTES) % WEEK_MINUTES;
+    if (!next || wait < next.wait) next = { session, wait };
+  }
+  return next;
+};
+
+const whenLabel = (session: ScheduleSession, wait: number, now: Date) => {
+  const today = WEEK[now.getDay()];
+  if (session.dayOfWeek === today && wait < 1440) {
+    return wait < 60 ? `Today, in ${wait} min` : `Today, in ${Math.floor(wait / 60)} h ${wait % 60} min`;
+  }
+  return session.dayOfWeek === WEEK[(now.getDay() + 1) % 7] && wait < 2 * 1440 ? 'Tomorrow' : session.dayOfWeek;
 };
 
 /**
@@ -89,6 +113,18 @@ const WeeklySchedulePage: React.FC = () => {
     );
     return [...blocks.values()].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
   }, [data]);
+
+  // One entry per course: the credit bar and its legend.
+  const courses = useMemo(() => {
+    const byCode = new Map<string, { code: string; name: string; credits: number }>();
+    (data?.sessions ?? []).forEach((session) =>
+      byCode.set(session.courseCode, { code: session.courseCode, name: session.courseName, credits: session.creditHours })
+    );
+    return [...byCode.values()];
+  }, [data]);
+  const totalCredits = courses.reduce((sum, course) => sum + course.credits, 0);
+  const now = new Date();
+  const next = data ? findNextSession(data, now) : null;
 
   const student = data?.student;
   const stage = data?.stage ? STAGE_INFO[data.stage] : null;
@@ -604,9 +640,62 @@ const WeeklySchedulePage: React.FC = () => {
             />
           ) : (
             <>
+              {/* Screen helpers only: the print and PDF output (Req 49) stay as they were. */}
+              <div className="no-print grid gap-4 md:grid-cols-2">
+                {next && (
+                  <Card tone="raised" className="p-5">
+                    <p className="text-caption font-semibold uppercase tracking-eyebrow text-on-surface-variant">Next up</p>
+                    <p className="mt-2 flex flex-wrap items-center gap-2">
+                      <CourseTile courseCode={next.session.courseCode} />
+                      <span className="text-caption uppercase tracking-eyebrow text-on-surface-variant">
+                        {next.session.slotType} · G{next.session.groupNumber}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-body font-semibold text-on-surface">{next.session.courseName}</p>
+                    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-caption text-on-surface-variant">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" aria-hidden />
+                        {whenLabel(next.session, next.wait, now)}, {next.session.startTime}–{next.session.endTime}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" aria-hidden />
+                        {next.session.room}
+                      </span>
+                    </p>
+                  </Card>
+                )}
+                <Card tone="raised" className="p-5">
+                  <p className="text-caption font-semibold uppercase tracking-eyebrow text-on-surface-variant">Credit hours</p>
+                  <p className="mt-2 text-h3 font-bold text-on-surface">
+                    {totalCredits}{' '}
+                    <span className="text-body font-normal text-on-surface-variant">
+                      across {courses.length} course{courses.length === 1 ? '' : 's'}
+                    </span>
+                  </p>
+                  {/* Decorative: the list below names each course and its hours. */}
+                  <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+                    {courses.map((course) => (
+                      <span
+                        key={course.code}
+                        className={`basis-0 ${departmentStyle(course.code).bar}`}
+                        style={{ flexGrow: course.credits }}
+                      />
+                    ))}
+                  </div>
+                  <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
+                    {courses.map((course) => (
+                      <li key={course.code} className="flex items-center gap-1.5 text-caption text-on-surface-variant" title={course.name}>
+                        <CourseTile courseCode={course.code} />
+                        {course.credits} h
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              </div>
+
               <Card tone="raised" className="overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[56rem] table-fixed border-collapse text-left text-body">
+                  <table className="w-full min-w-[48rem] table-fixed border-collapse text-left text-body">
                     <caption className="sr-only">Weekly calendar for {data.term?.label}</caption>
                     <thead className="border-b border-outline-variant bg-surface-container-low text-caption uppercase tracking-eyebrow text-on-surface-variant">
                       <tr>
@@ -616,7 +705,7 @@ const WeeklySchedulePage: React.FC = () => {
                         {data.days.map((day) => {
                           const isOff = data.daysOff.includes(day);
                           return (
-                            <th key={day} scope="col" className="px-2 py-3 font-semibold">
+                            <th key={day} scope="col" className={`px-2 py-3 font-semibold ${isOff ? 'w-24' : ''}`}>
                               <span className="block">{day}</span>
                               {isOff && (
                                 <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-warning-container px-2 py-0.5 text-caption normal-case text-warning">
@@ -688,11 +777,11 @@ const WeeklySchedulePage: React.FC = () => {
                         {data.sessions.map((session) => (
                           <tr key={session.id} className="hover:bg-surface-container">
                             <td className="px-4 py-3">
-                              <span className="font-mono text-caption text-on-surface">{session.courseCode}</span>
-                              <span className="block text-on-surface">{session.courseName}</span>
+                              <CourseTile courseCode={session.courseCode} />
+                              <span className="mt-1 block text-on-surface">{session.courseName}</span>
                             </td>
                             <td className="px-4 py-3">
-                              <Badge tone={TYPE_STYLE[session.slotType].tone}>
+                              <Badge tone={TYPE_TONE[session.slotType]}>
                                 {session.slotType} · G{session.groupNumber}
                               </Badge>
                             </td>
@@ -717,30 +806,35 @@ const WeeklySchedulePage: React.FC = () => {
   );
 };
 
-const SessionCard: React.FC<{ session: ScheduleSession }> = ({ session }) => (
-  <div className={`mb-1 rounded-lg border p-2 last:mb-0 ${TYPE_STYLE[session.slotType].card}`}>
-    <p className="flex flex-wrap items-baseline justify-between gap-x-1.5">
-      <span className="whitespace-nowrap font-mono text-caption font-semibold text-on-surface">{session.courseCode}</span>
-      <span className="text-caption uppercase tracking-eyebrow text-on-surface">{session.slotType}</span>
-    </p>
-    <p className="mt-0.5 break-words text-caption text-on-surface">
-      {session.courseName}
-    </p>
-    <p className="mt-1 flex items-center gap-1 text-caption text-on-surface">
-      <MapPin className="h-3 w-3 shrink-0" aria-hidden />
-      {session.room} · G{session.groupNumber}
-    </p>
-    <p className="flex items-center gap-1 text-caption text-on-surface">
-      <Clock className="h-3 w-3 shrink-0" aria-hidden />
-      {session.startTime}–{session.endTime}
-    </p>
-    {session.instructor && (
-      <p className="flex items-start gap-1 text-caption text-on-surface-variant">
-        <UserRound className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-        {session.instructor}
+/** One block in the grid, in its department colour with the pattern beside the code (decisions/008). */
+const SessionCard: React.FC<{ session: ScheduleSession }> = ({ session }) => {
+  const dept = departmentStyle(session.courseCode);
+  return (
+    <div className={`mb-1 rounded-lg border p-2 last:mb-0 ${dept.border} ${dept.container} ${dept.onContainer}`}>
+      <p className="flex flex-wrap items-center justify-between gap-x-1.5">
+        <span className="flex items-center gap-1 whitespace-nowrap font-mono text-caption font-semibold">
+          <DeptSwatch courseCode={session.courseCode} />
+          {session.courseCode}
+        </span>
+        <span className="text-caption uppercase tracking-eyebrow">{session.slotType}</span>
       </p>
-    )}
-  </div>
-);
+      <p className="mt-0.5 hyphens-auto break-words text-caption">{session.courseName}</p>
+      <p className="mt-1 flex items-center gap-1 text-caption">
+        <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+        {session.room} · G{session.groupNumber}
+      </p>
+      <p className="flex items-center gap-1 text-caption">
+        <Clock className="h-3 w-3 shrink-0" aria-hidden />
+        {session.startTime}–{session.endTime}
+      </p>
+      {session.instructor && (
+        <p className="flex items-start gap-1 text-caption">
+          <UserRound className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+          {session.instructor}
+        </p>
+      )}
+    </div>
+  );
+};
 
 export default WeeklySchedulePage;

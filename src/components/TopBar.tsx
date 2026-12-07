@@ -87,7 +87,7 @@ const TopBar: React.FC<{ onOpenNav: () => void }> = ({ onOpenNav }) => {
   const unreadLabel = unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications';
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-outline-variant bg-surface px-4 md:px-6 lg:px-8">
+    <header className="no-print flex h-16 shrink-0 items-center gap-2 border-b border-outline-variant bg-surface px-4 md:px-6 lg:px-8">
       <button type="button" onClick={onOpenNav} aria-label="Open navigation" className={`${iconButton} -ml-2 lg:hidden`}>
         <Menu className="h-5 w-5" aria-hidden />
       </button>
