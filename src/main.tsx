@@ -49,6 +49,7 @@ const ExtraHoursRequestsPage = React.lazy(() => import('./pages/ExtraHoursReques
 const MyExtraHoursRequestsPage = React.lazy(() => import('./pages/MyExtraHoursRequestsPage'));
 const InstallmentBillingPage = React.lazy(() => import('./pages/InstallmentBillingPage'));
 const ExtraHoursFinancePage = React.lazy(() => import('./pages/ExtraHoursFinancePage'));
+const MeetingsPage = React.lazy(() => import('./pages/MeetingsPage'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -181,6 +182,18 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           }
         >
           <Route path="/schedule/:studentId" element={<WeeklySchedulePage />} />
+        </Route>
+
+        {/* Online advising meetings: staff organize, advising students join.
+            The API refuses Normal Students. */}
+        <Route
+          element={
+            <ProtectedRoute roles={['Advisor', 'Coordinator', 'Student']}>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/meetings" element={<MeetingsPage />} />
         </Route>
 
         {/* Req 54: Advisors and Coordinators open any advising student's history. */}

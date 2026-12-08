@@ -16,6 +16,7 @@ import {
   Scale,
   UserCog,
   Users,
+  Video,
   Wallet,
   Receipt,
   ArrowRightLeft,
@@ -273,6 +274,15 @@ export const NAV_ITEMS: NavItem[] = [
     studentTypes: ['Advising Student'],
     description: 'Rank the slots your advisor should build your draft around.',
   },
+  // Online advising meetings (Google Meet or a pasted Meet, Zoom or Teams link).
+  {
+    to: '/meetings',
+    label: 'Meetings',
+    icon: Video,
+    roles: ['Advisor', 'Coordinator', 'Student'],
+    studentTypes: ['Advising Student'],
+    description: 'Online advising meetings: schedule one, join it, or cancel it.',
+  },
   {
     to: '/notifications',
     label: 'Notifications',
@@ -306,7 +316,9 @@ export const visibleNavItems = (role: Role | null, studentType: StudentType | nu
   NAV_ITEMS.filter(
     (item) =>
       (!item.roles || (role !== null && item.roles.includes(role))) &&
-      (!item.studentTypes || (studentType !== null && item.studentTypes.includes(studentType)))
+      // A student type only narrows what students see; staff items shared with
+      // students (e.g. Meetings) stay visible to staff.
+      (!item.studentTypes || role !== 'Student' || (studentType !== null && item.studentTypes.includes(studentType)))
   );
 
 /** The label a given role reads, honouring per-role overrides. */
