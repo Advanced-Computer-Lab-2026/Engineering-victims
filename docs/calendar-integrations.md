@@ -22,6 +22,18 @@ The redirect URI must match `GOOGLE_CALENDAR_REDIRECT_URI` and the browser's
 origin exactly. For local development, set it to
 `http://localhost:5173/schedule`.
 
+## Google Meet links for advising meetings
+
+Advisors and Coordinators use the same OAuth client to create Google Meet links
+on the **Meetings** page. Add a second authorized redirect URI with the same
+origin and the path `/meetings` (locally `http://localhost:5173/meetings`). No
+new variable is needed: the server derives it from
+`GOOGLE_CALENDAR_REDIRECT_URI`. In Testing mode, add each staff Google account
+as a test user.
+
+Without these settings the Meetings page still works: the organizer pastes a
+Google Meet, Zoom or Microsoft Teams link instead.
+
 ## Encryption key and testing
 
 Set `CALENDAR_TOKEN_KEY` to a stable, private, base64-encoded 32-byte key. The
