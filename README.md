@@ -106,6 +106,7 @@ are known:
 | Hosting | The project runs locally (Vite + Express). There is no CI pipeline and no deployment target, so `npm run build` produces a static bundle with no server configured. |
 | Data | Everything is demo data. The seeded students, grades, standings, payments and requests are fictional and are rebuilt by the seed scripts. |
 | API tests | No Postman collection is committed; the checked-in suite is Jest in `server/__tests__`. |
+| AI Academic Path | The routes and dates come from the academic rules, but they are estimates: real offerings and seat availability can move them. Electives, the compulsory internship and the bachelor project are not planned. Summer rounds follow an assumed pattern (Round 1 usually runs the Winter courses, Round 2 the Spring ones; any other round only opens if enough students register), so Summer and makeup routes are shown as "if" routes and never recommended. The makeup fees come from the 2025/2026 price policy, which differs from the older makeup regulations (free attempts, LE 1,000 / 2,000); makeups for courses failed in Summer are not modelled. The Gemini explanations need `GEMINI_API_KEY`; without a key, or when the free tier answers 429 / 503, the page shows the computed explanation instead. |
 | Fixed scope | The app targets one university's structure (GUC majors, semesters, grading). Multi-faculty or multi-tenant use is not implemented. |
 
 ---
@@ -170,6 +171,7 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
 - **Google Calendar API** and **Google Meet** (OAuth 2.0)
 - **Gmail SMTP** — reset codes, password changes, meeting and probation email
 - **Stripe** — sandbox payments for extra-hours requests
+- **Google Gemini API** (`gemini-3.5-flash-lite` by default, plain `fetch`, no SDK) — wording for the AI Academic Path explanations
 
 ### Tooling & testing
 - **Jest + Supertest + mongodb-memory-server** — API and rule tests
@@ -241,6 +243,28 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
   or a pasted Meet / Zoom / Teams link as the fallback
 - Upcoming meetings with a join link on both sides, plus cancellation with a
   notification and an email
+
+### AI Academic Path (Sprint 3 extra feature)
+- Advising Students compare **routes to graduation** and see **when they could
+  finish** under each: Fastest (full allowance), Balanced (about 80% load) and
+  Curriculum pace (never before a course's recommended semester)
+- **"If things go your way" routes**, never recommended: Fastest with Summer
+  (a likely finish and a best case that needs enough students to register),
+  and, for a course failed in the last finished term, the first and the second
+  makeup exam
+- **"Take these first"**: the retake, the gateway courses and the Winter-only
+  or Spring-only courses that cost a year if missed, each with its reason
+- Warnings from the study regulations: 60% minimum load, the 65% duration
+  extension, the 3.70 graduation GPA, probation recovery and the Summer
+  internship
+- The routes are built by a **rules engine** (seasons, prerequisites, the
+  Req 59 credit allowance, Summer: 10 hours and 3 courses per round, 12 hours
+  with an accepted graduation plan). **Gemini only writes the explanations**,
+  and its text is checked against the computed data: an unknown course code or
+  date is dropped. Without a key the page shows computed text
+- Hours bar, "Show all N semesters", a sticky route bar, a skeleton while it
+  loads and a plain "From your record" / "Explained by Gemini" label on every
+  block (see `decisions/010-ai-academic-path.md`)
 
 ### Academic Records
 - Term-by-term academic history: courses, grades, credit hours, GPA and standing
@@ -760,6 +784,23 @@ The dataset is built so that no screen, filter or action is decorative:
   records. Every account has at least one unread and one read row, so both
   *mark as read* and *mark all as read* work everywhere.
 
+### AI Academic Path demo data
+
+The main seed already has students whose routes differ (see the table below).
+Two more are added by a separate, repeatable command so that the evaluation
+snapshot tooling is not disturbed:
+
+```bash
+npm run seed:academic-path
+```
+
+It creates or refreshes **Ziad Hamdy** (`ziad.hamdy@student.guc.edu.eg` /
+`ZiadHamdy2006`, a failed prerequisite, CSEN 301, from an old semester) and
+**Omar Fathy** (`omar.fathy@student.guc.edu.eg` / `OmarFathy2006`, DMET 502
+failed in Winter 2026/2027, so a makeup exam is still ahead). It does not touch
+any other row. To see Gemini's wording put `GEMINI_API_KEY` in `server/.env`
+(a free key from <https://aistudio.google.com>) and restart the server.
+
 ### Prepared demo cases
 
 All of these are in the shared database after `node seed/seed.cjs`. The exact
@@ -778,6 +819,10 @@ proves it and `node scripts/audit-demo-rules.cjs` checks the app's own rules.
 | `yasmin.adly@student.guc.edu.eg` / `mariam.said@student.guc.edu.eg` | Graduation plans | Submitted and Accepted plans respectively; three Draft plans are visible to their Advisors |
 | `karim.emad@student.guc.edu.eg` / `yasmin.adly@student.guc.edu.eg` / `nour.elsayed@student.guc.edu.eg` | Schedule activity history | Processed and Reopened entries across 8 students, 3 staff roles and 11 dates — filter, search and export all return rows |
 | `samy.elgedaily@student.guc.edu.eg` / `mariam.fouad@student.guc.edu.eg` | Schedule swaps | Two Open requests with identical course sets, so accepting one completes a real swap; Zeyad, Farida and Youssef supply Completed, Withdrawn and Expired rows |
+| `salma.ibrahim@student.guc.edu.eg` | AI Academic Path | Three guaranteed routes finishing in different months (Jan 2030, Jun 2030, Jan 2031), plus a Summer route with a likely and a best-case date |
+| `ahmed.sherif@student.guc.edu.eg` | AI Academic Path | Probation: a reduced allowance makes the balanced route two years slower, with the probation recovery warning |
+| `ziad.hamdy@student.guc.edu.eg` | AI Academic Path | A failed prerequisite sets the finish date, so every guaranteed route ties; Summer brings it forward (needs `npm run seed:academic-path`) |
+| `omar.fathy@student.guc.edu.eg` | AI Academic Path | The first and second makeup routes: Jan 2029 without a makeup, Jan 2028 with one (needs `npm run seed:academic-path`) |
 | `dina.mostafa@student.guc.edu.eg` | Weekly schedule | No schedule at all (`Not Started`) |
 | `omar.nabil@student.guc.edu.eg` | Advising schedule draft | An incomplete saved draft backed by `Draft` schedule rows |
 | `nour.elsayed@student.guc.edu.eg` | Advising schedule draft | A `Reopened` draft with two saved courses and a history reason |
@@ -837,6 +882,8 @@ the browser calls it directly instead of through the proxy.
 | `PAYMENT_APP_ORIGIN` | `http://localhost:5173` | Client origin Stripe returns to after checkout |
 | `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` / `GOOGLE_CALENDAR_REDIRECT_URI` | — | Google OAuth client used by calendar sync and meeting links |
 | `CALENDAR_TOKEN_KEY` | — | Key used to encrypt stored calendar refresh tokens |
+| `GEMINI_API_KEY` | — | Google Gemini key for the AI Academic Path explanations. Blank turns the AI wording off; routes and dates still work. Never sent to the browser |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model used for the explanations |
 | `UNIVERSITY_TIMEZONE` | `Africa/Cairo` | Timezone calendar sync and meeting links are created in |
 
 `.env` (client)
@@ -878,6 +925,7 @@ after authentication. Responses are JSON unless marked otherwise.
 | `GET` | `/api/meetings` | Advisor, Coordinator, Student | Upcoming meetings and join links |
 | `POST` | `/api/meetings` | Advisor, Coordinator | Schedule a meeting with an Advising Student |
 | `GET` | `/api/billing/installments` | Student, Coordinator, Administrator | A student's installments, or one selected student's for staff |
+| `GET` | `/api/academic-path/me` | Student (Advising) | Routes to graduation, priority courses, assumptions and the explanation. `?refresh=1` asks Gemini for new wording; the dates never change |
 | `GET` | `/api/notifications` | any signed-in | The caller's notifications |
 | `PATCH` | `/api/notifications/:id/read` | any signed-in | Mark one notification as read |
 | `GET` | `/api/offerings` | Advisor, Coordinator, Administrator | Offerings with their lecture, tutorial and lab slots |
@@ -892,7 +940,7 @@ Two runners, because the two halves are tested differently.
 
 ### API and rule tests — Jest + Supertest
 
-Sixty suites live in `server/__tests__`. Most mock the Mongoose models and mount
+Sixty-two suites live in `server/__tests__`. Most mock the Mongoose models and mount
 a single router inside an `express()` app, so a failure points at that route and
 its rules; the integration cases use `mongodb-memory-server`.
 
@@ -909,6 +957,8 @@ npm --prefix server test -- walletView  # one suite
 | `advisingMeetings.test.js` | Meeting windows, link validation and role access |
 | `graduationPlan.test.js` | Plan credit limits, prerequisite ordering and private drafts |
 | `swapRequestSeedRace.test.js` | Two students completing the same open swap cannot both win |
+| `academicPath.test.js` | The route engine on the real curriculum (seasons, prerequisites, credit limits, Summer rounds, makeup exams, study regulations), the Gemini client and its retries, and the checks that drop an invented course code or date |
+| `academicPathRoutes.test.js` | Only an Advising Student reaches `/api/academic-path/me`, no name or email is returned, and the Summer limit is 12 hours with an accepted graduation plan |
 | `seedOnBoot.test.js` | A fresh database is seeded and a populated one is left untouched |
 
 ### Client logic tests — node:test
@@ -951,6 +1001,11 @@ This is a course project, but the repository follows a normal contribution flow:
   `concurrently` and `nodemon`.
 - Services: MongoDB Atlas, the Google Calendar and Meet APIs, Gmail SMTP and
   Stripe in test mode.
+- Rules used by the AI Academic Path, supplied with the course material: the
+  GUC General Study Regulations, the Make-up Exams Regulations, the Summer
+  Regulations and the GUC Price Policy for Repeated and Extra Hours 2026-27.
+- Google AI Studio and the Gemini API documentation, for the key and the
+  structured-output request format.
 - Documentation used while building: the React, Express, Mongoose, Tailwind CSS,
   Stripe and Google Calendar API docs, plus MDN. Tutorials were read for
   reference; no third-party source files are copied into the project.
@@ -969,3 +1024,4 @@ Third-party components keep their own licences:
 | Public Sans | SIL OFL 1.1 |
 | MongoDB (used as a service, not redistributed) | SSPL |
 | Google Calendar / Meet APIs | Google APIs Terms of Service |
+| Gemini API (used as a service, not redistributed) | Google Gemini API Additional Terms of Service |
