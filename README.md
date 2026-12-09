@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=mongodb,express,react,nodejs,vite,ts,js,html,css,tailwind,bootstrap,styledcomponents,git,github,postman,vscode,npm" />
+    <img src="https://skillicons.dev/icons?i=mongodb,express,react,nodejs,vite,ts,js,html,css,tailwind,git,github,postman,vscode,npm" />
   </a>
 </p>
 
@@ -21,23 +21,24 @@
 
 ## Table of Contents
 
-- [Overview](#-overview)
+- [Overview](#overview)
 - [UI/UX Principles](#uiux-principles)
-- [Motivation](#-motivation)
-- [Screenshots](#-screenshots)
-- [Tech Stack](#-tech-stack)
-- [Features](#-features)
-- [Project Structure](#-project-structure)
-- [Code Style](#-code-style)
-- [Code Examples](#-code-examples)
-- [Installation](#-installation)
-- [Environment Variables](#-environment-variables)
-- [API Reference](#-api-reference)
-- [Tests](#-tests)
-- [Roadmap](#-roadmap)
-- [Contribute](#-contribute)
-- [Credits](#-credits)
-- [License](#-license)
+- [Motivation](#motivation)
+- [Build Status](#build-status)
+- [Screenshots](#screenshots)
+- [Tech Stack](#tech-stack)
+- [Features](#features)
+- [Project Structure](#project-structure)
+- [Code Style](#code-style)
+- [Code Examples](#code-examples)
+- [Installation](#installation)
+- [Running the app](#running-the-app)
+- [Environment Variables](#environment-variables)
+- [API Reference](#api-reference)
+- [Tests](#tests)
+- [Contribute](#contribute)
+- [Credits](#credits)
+- [License](#license)
 
 ---
 
@@ -60,7 +61,8 @@ It replaces the fragmented mix of spreadsheets, email threads, and manual adviso
 
 ## UI/UX Principles
 
-The [UI/UX workshop slides](./UI_UX%20Slides.pdf) expand on these principles:
+The UI/UX workshop brief expands on these principles, and the rationale behind
+each shipped decision is recorded in [`decisions/`](./decisions):
 
 - **Design around the user's journey.** Identify who is using a screen, their goal, what they need to know, and the next step—not just the list of requirements.
 - **Make hierarchy and consistency deliberate.** Use one clear primary action per area, cards for independent items rather than decoration, and shared design tokens for color, type, spacing, and shape.
@@ -87,21 +89,49 @@ The result is faster advising, fewer errors, and complete visibility for everyon
 
 ---
 
+## Build Status
+
+**Active development — the `main` branch is the evaluable version.** Every
+feature listed below is wired end to end (React screen → Express route →
+MongoDB), and the seeded dataset exercises both the success and the failure path
+of each workflow. It is not a finished production product, and these limitations
+are known:
+
+| Area | Current limitation |
+| --- | --- |
+| MongoDB transactions | Slot-change submission and decisions, schedule processing and reopening run inside a transaction, so they need a replica set. Atlas is one; a standalone local `mongod` refuses them (see [Troubleshooting](#troubleshooting)). |
+| Google Calendar / Meet | Calendar sync and automatic Meet links need OAuth client credentials in `server/.env` **and** a one-off sign-in per Google account. With blank credentials the feature is listed but disabled, and a pasted Meet / Zoom / Teams link can be used instead. |
+| Stripe | Only sandbox keys are configured. Live payments, Stripe-side refunds and the production webhook are not enabled. |
+| Email | Password reset and notification email need a Gmail app password in `MAIL_PASS`. When it is blank the endpoints still answer, but nothing is sent. |
+| Hosting | The project runs locally (Vite + Express). There is no CI pipeline and no deployment target, so `npm run build` produces a static bundle with no server configured. |
+| Data | Everything is demo data. The seeded students, grades, standings, payments and requests are fictional and are rebuilt by the seed scripts. |
+| API tests | No Postman collection is committed; the checked-in suite is Jest in `server/__tests__`. |
+| Fixed scope | The app targets one university's structure (GUC majors, semesters, grading). Multi-faculty or multi-tenant use is not implemented. |
+
+---
+
 ## Screenshots
 
-| Login | Weekly Schedule |
+Eight screens from the seeded demo, captured at 1440×900 in the light theme.
+
+| Sign in | Weekly schedule |
 |---|---|
-| ![Login](./docs/screenshots/login.png) | ![Schedule](./docs/screenshots/schedule.png) |
+| ![Sign in](./docs/screenshots/login.png) | ![Weekly schedule](./docs/screenshots/schedule.png) |
 
-| Course Catalogue | Advising Draft |
+| Course catalogue (Administrator) | My Students (Advisor) |
 |---|---|
-| ![Catalogue](./docs/screenshots/catalogue.png) | ![Advising](./docs/screenshots/advising.png) |
+| ![Course catalogue](./docs/screenshots/catalogue.png) | ![My Students](./docs/screenshots/advising.png) |
 
-| Coordinator Dashboard |
-|---|
-| ![Dashboard](./docs/screenshots/dashboard.png) |
+| Pending-Work dashboard (Coordinator) | Advising meetings |
+|---|---|
+| ![Pending-Work dashboard](./docs/screenshots/dashboard.png) | ![Meetings](./docs/screenshots/meetings.png) |
 
-> A short screen recording of the full flow is available at [`./docs/demo.mp4`](./docs/demo.mp4).
+| Academic history | Installment billing |
+|---|---|
+| ![Academic history](./docs/screenshots/academic-history.png) | ![Installment billing](./docs/screenshots/billing.png) |
+
+> All screenshots are of seeded demo data, not mockups; names and figures come
+> from the current evaluation snapshot.
 
 ---
 
@@ -109,34 +139,44 @@ The result is faster advising, fewer errors, and complete visibility for everyon
 
 <p align="left">
   <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=mongodb,express,react,nodejs,vite,ts,js,html,css,tailwind,bootstrap,styledcomponents,git,github,postman,vscode" />
+    <img src="https://skillicons.dev/icons?i=mongodb,express,react,nodejs,vite,ts,js,html,css,tailwind,git,github,postman,vscode" />
   </a>
 </p>
 
 ### Frontend
-- **React** — component-based UI
-- **Vite** — fast dev server & bundler
-- **TypeScript** — type safety across the client
-- **Tailwind CSS** — utility-first styling
-- **Bootstrap** — grid & responsive helpers
-- **styled-components** — scoped component styling
-- **HTML5 + CSS3** — semantic markup, custom theming
+- **React 18 + React Router** — screens, route guards and role-aware navigation
+- **Vite** — dev server and production bundler
+- **TypeScript** (strict) — types across the client
+- **Tailwind CSS** — utility styling over the tokens in `brand.css`
+- **Public Sans** (`@fontsource-variable/public-sans`) — self-hosted brand font
+- **Lucide React** — icon set
+- **jsPDF + jspdf-autotable** — client-side schedule and report PDFs
+- **clsx + tailwind-merge** — conditional class composition
 
 ### Backend
-- **Node.js** — runtime
-- **Express.js** — REST API
-- **JWT + bcrypt** — authentication & password hashing
-- **Zod / express-validator** — request validation
+- **Node.js + Express 4** — REST API
+- **Mongoose 8** — schemas, indexes, transactions
+- **JWT (`jsonwebtoken`) + `bcryptjs`** — sessions and password hashing
+- **Zod** — request validation
+- **PDFKit** — server-side academic-history and document PDFs
+- **Nodemailer** — outbound email over Gmail SMTP
+- **Stripe SDK** — hosted checkout, refunds and webhooks
 
 ### Database
-- **MongoDB** — document store
-- **Mongoose** — ODM, schemas, transactions
+- **MongoDB** — document store (Atlas or a local replica set)
+- **Mongoose** — ODM, schemas, indexes, transactions
 
-### Tooling
-- **Git + GitHub** — version control, PRs, protected `main`
-- **Postman** — API testing collection
-- **Jest + Supertest** — unit & integration tests
-- **VS Code** — editor
+### Integrations
+- **Google Calendar API** and **Google Meet** (OAuth 2.0)
+- **Gmail SMTP** — reset codes, password changes, meeting and probation email
+- **Stripe** — sandbox payments for extra-hours requests
+
+### Tooling & testing
+- **Jest + Supertest + mongodb-memory-server** — API and rule tests
+- **Node's built-in test runner** (`node --test`) — client logic tests
+- **Git + GitHub** — branch per feature and pull requests into `main`
+- **Postman** — manual API checks
+- **VS Code**, **concurrently**, **nodemon**
 
 ---
 
@@ -149,6 +189,12 @@ The result is faster advising, fewer errors, and complete visibility for everyon
 - Role-scoped profile views
 - In-app notifications with mark-as-read
 
+### Interface
+- Light, dark or system theme, applied before first paint so there is no flash
+- One role-aware sidebar and dashboard, both generated from `src/lib/navigation.ts`
+- Profile faces and department colours so long lists stay scannable
+- Consistent loading, empty, error and confirmation states on every screen
+
 ### Academic Administration
 - Course catalogue CRUD (code, name, credits, type, faculty/major, prerequisites)
 - CSV bulk import with row-level validation and atomic rollback
@@ -159,9 +205,11 @@ The result is faster advising, fewer errors, and complete visibility for everyon
 - Standard schedule template creation per major/semester/group
 
 ### Scheduling
-- Weekly calendar view (course code, name, slots, rooms, instructors)
+- Weekly calendar view (course code, name, slots, rooms, instructors, next class,
+  credit hours, department colours)
 - Registered courses with credit hours
 - Slot details per course
+- Course slot availability, with seats left per lecture, tutorial and lab group
 - PDF download/print of processed schedule
 - Eligible whole-schedule swap groups
 - Swap request submission, completion, withdrawal, expiry
@@ -183,7 +231,23 @@ The result is faster advising, fewer errors, and complete visibility for everyon
   Coordinator approval or rejection and a response visible to the Advisor and
   the student
 - Accepted graduation plans visible to the Advising Student
-- Exit exam request flow
+- Scheduling preferences per term, ranked by the student and kept as wishes, not
+  hard rules (preferred/avoided days, time ranges and groups, day off)
+
+### Advising Meetings
+- Advisors and Coordinators schedule 15–90 minute online meetings with an
+  Advising Student
+- Automatic Google Meet link when the organizer has connected a Google account,
+  or a pasted Meet / Zoom / Teams link as the fallback
+- Upcoming meetings with a join link on both sides, plus cancellation with a
+  notification and an email
+
+### Academic Records
+- Term-by-term academic history: courses, grades, credit hours, GPA and standing
+- Academic-year transcript with Winter, Spring, Summer and makeup results
+- PDF download of both the history and the transcript
+- Semester standing finalization with probation history, warnings and dismissal
+  emails
 
 ### Financial
 - Wallet balance and transaction history
@@ -191,6 +255,10 @@ The result is faster advising, fewer errors, and complete visibility for everyon
 - Pay now (wallet or sandbox gateway) or defer to installment
 - Refund and cancellation flow
 - Financial records list, search, filter, export
+- University tuition installments: staff-created plans, per-student assignment,
+  a ledger of payments and adjustments, and deferred extra-hours charges folded
+  into the next installment
+- Student "My Installments" view of due amounts, payments and adjustments
 
 ### Reporting & Audit
 - Coordinator pending-work dashboard
@@ -211,7 +279,7 @@ The result is faster advising, fewer errors, and complete visibility for everyon
   directory statistics and the advisor dropdown stay Coordinator/Administrator
   only.
 
-### Integrations
+### External Integrations
 - Google Calendar sync via OAuth (`configured` is read from the env; each
   student connects their own Google account once, then syncs a processed
   schedule)
@@ -225,36 +293,197 @@ The result is faster advising, fewer errors, and complete visibility for everyon
 
 ```text
 university-schedule-management/
-├── src/                        # React + Vite frontend (TypeScript)
-│   ├── components/
-│   │   ├── ui/                 # Card, Badge, Select, Button, Input, Alert, ...
-│   │   ├── AppLayout.tsx       # Sidebar + content shell
-│   │   ├── RouteGuards.tsx     # Auth and role guards
-│   │   └── Sidebar.tsx
-│   ├── hooks/                  # useSession (shared, cached)
-│   ├── lib/                    # api.ts (fetch wrapper), types, services
-│   ├── pages/                  # Route-level pages
-│   ├── index.css               # Inter @font-face, .app-gradient
-│   └── main.tsx                # Routes
-├── server/                     # Express + Node backend
-│   ├── config/                 # env bootstrap, seed data
-│   ├── controllers/            # Route handlers
-│   ├── middleware/             # Auth + role guards
-│   ├── models/                 # Mongoose schemas
-│   ├── routes/                 # Express routers
-│   ├── services/               # Query building, workflow status
+├── src/                         # React + Vite frontend (TypeScript)
+│   ├── components/              # Layout, drawers, workflow steps, shared widgets
+│   │   └── ui/                  # Button, Input, Card, Badge, Dialog, StatusPill, ...
+│   ├── hooks/                   # useSession, useTheme, usePageTitle, useUnreadCount
+│   ├── lib/                     # api client, per-domain services, navigation, types
+│   ├── pages/                   # One component per route
+│   ├── index.css                # Public Sans, design tokens, base styles
+│   └── main.tsx                 # Router and route guards
+├── server/                      # Express + Node backend
+│   ├── __tests__/               # Jest + Supertest suites
+│   ├── config/                  # Env bootstrap, seed data, course catalogue
+│   ├── controllers/             # Route handlers
+│   ├── middleware/              # authenticate + requireRole
+│   ├── models/                  # Mongoose schemas
+│   ├── routes/                  # Express routers
+│   ├── services/                # Rules, workflows, payments, calendar, email
+│   ├── seed/                    # Payment fixtures used by the tests
 │   └── server.js
-├── seed/                       # MongoDB seed scripts
-├── scripts/                    # setup-env.mjs
-├── postman/                    # Postman collection + env
-├── docs/                       # Diagrams, screenshots, docs
-├── tests/                      # Jest + Supertest
+├── seed/
+│   ├── seed.cjs                 # Rebuild the demo dataset
+│   ├── seed-atlas-baseline.cjs  # Restore the captured Atlas snapshot
+│   └── seed-m2-complete.cjs     # Baseline plus Milestone 2 evaluation data
+├── scripts/                     # Env setup, smoke tests, seed verification
+├── docs/                        # Calendar integration notes
+├── decisions/                   # One record per UI/UX decision
 ├── .env.example
 ├── package.json
 └── README.md
 ```
 
+## Code Style
+
+The two halves of the app follow the conventions of their own ecosystem, and
+files keep a predictable shape so a reviewer can find things quickly.
+
+| Layer | Convention |
+| --- | --- |
+| React components | `PascalCase.tsx`, one component per file, function components only |
+| Hooks and client services | `useSomething.ts` / `somethingService.ts`, named exports |
+| Backend files | `<domain><Role>.js` — `courseController.js`, `slotChangeRequestRoutes.js` |
+| Mongoose models | `PascalCase.js`, singular — `ExtraHoursRequest.js`, `SemesterStanding.js` |
+| Variables and functions | `camelCase`; booleans read as predicates (`isActive`, `hasConflict`) |
+| Module constants | `SCREAMING_SNAKE_CASE` when shared (`MAX_DAYS_AHEAD`, `GRADE_POINTS`) |
+| Modules | CommonJS on the server (`require` / `exports`), ES modules on the client |
+| Formatting | 2-space indentation and semicolons throughout; quote style follows the file |
+| HTTP | Plural nouns; the verb describes the action (`PATCH /slot-change-requests/:id/approve`) |
+| Errors | `Error` carrying a `status`, so a route returns the right code and a user-ready message |
+| Types | TypeScript `strict` with `noUnusedLocals` and `noUnusedParameters` |
+
+Rules the code follows rather than a formatter enforces:
+
+- The client never reaches the database directly. Every read and write goes
+  through `src/lib/<domain>Service.ts`, which calls `apiFetch`, so error
+  handling, the bearer token and the 401 session-expired event live in one place.
+- Routes that need a signed-in user run `authenticate`; role-limited routes add
+  `requireRole(...)`. Role-sensitive handlers re-read the account, so a stale
+  token cannot keep privileges after a role or `isActive` change.
+- Shared primitives live in `src/components/ui`; pages compose them instead of
+  re-inventing buttons, inputs, dialogs or banners.
+- Colours, type and spacing come from the tokens in `brand.css`; no ad-hoc
+  palette is introduced in a component.
+- Comments explain *why* a rule exists, not *what* the next line does.
+
+## Code Examples
+
+**1. Role guard (`server/middleware/authMiddleware.js`)** — authentication and
+authorisation are separate, and a wrong role is a 403, not a 401.
+
+```js
+module.exports.requireRole = (...roles) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Authentication required' });
+  }
+  if (!roles.includes(req.user.role)) {
+    return res.status(403).json({
+      message: `This action is restricted to: ${roles.join(', ')}.`,
+    });
+  }
+  next();
+};
+```
+
+**2. Role-scoped routes (`server/routes/academicHistoryRoutes.js`)** — `/me`
+routes come first so the word "me" is never read as an id, and staff routes are
+separated by role.
+
+```js
+router.get('/me', authenticate, requireRole('Student'), academicHistoryController.getMyHistory);
+router.get('/me/pdf', authenticate, requireRole('Student'), academicHistoryController.downloadMyHistoryPdf);
+router.get(
+  '/:studentId',
+  authenticate,
+  requireRole('Advisor', 'Coordinator'),
+  academicHistoryController.getStudentHistory
+);
+```
+
+**3. Conflict rules (`server/services/conflictService.js`)** — instructor and
+room clashes are filtered in the query, then checked precisely in JavaScript.
+
+```js
+exports.checkSlotConflict = async (slotData, excludeSlotId = null) => {
+  const { instructorId, roomId, dayOfWeek, startTime, endTime } = slotData;
+
+  const instructorConflict = await CourseSlot.findOne({
+    _id: { $ne: excludeSlotId },
+    instructorId,
+    dayOfWeek,
+    startTime: { $lt: endTime },
+    endTime: { $gt: startTime },
+  });
+
+  if (instructorConflict &&
+      timesOverlap(startTime, endTime, instructorConflict.startTime, instructorConflict.endTime)) {
+    throw conflictError(`Instructor is already assigned to another slot on ${dayOfWeek} at this time.`, 409);
+  }
+
+  // ...the same query and precise check for roomId, then:
+  return true;
+};
+```
+
+**4. One fetch wrapper (`src/lib/api.ts`)** — components never inspect raw
+responses; a dead backend and a rejected token each get a specific behaviour.
+
+```ts
+export const apiFetch = async <T>(path: string, options: RequestInit = {}): Promise<T> => {
+  let response: Response;
+
+  try {
+    response = await fetch(apiUrl(path), {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+        ...(options.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
+  }
+
+  if (response.status === 204) return undefined as T;
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError('The server returned an unexpected response.', response.status);
+  }
+
+  const data = payload as { message?: string };
+  if (!response.ok) {
+    if (response.status === 401 && !isCredentialRequest(path) && localStorage.getItem('token')) {
+      window.dispatchEvent(new CustomEvent('session-expired'));
+    }
+    throw new ApiError(data.message || `Request failed with status ${response.status}`, response.status, payload);
+  }
+  return payload as T;
+};
+```
+
+**5. A shared session (`src/hooks/useSession.ts`)** — one `/api/auth/me` request
+per token, shared by every consumer through a module-level store.
+
+```ts
+const store = createSessionStore<SessionUser>({
+  readToken: () => localStorage.getItem(TOKEN_KEY),
+  clearToken: () => localStorage.removeItem(TOKEN_KEY),
+  fetchUser: async () => (await apiFetch<{ user: SessionUser }>('/api/auth/me')).user,
+});
+```
+
+**6. A route test (`server/__tests__/walletView.test.js`)** — Supertest mounts
+only the router under test, so the assertion is about this route and its rules.
+
+```js
+test('FR89 own wallet and full history include direction, amount, date, references and resulting balance', async () => {
+  const result = await http(app).get('/wallet/me').set('Authorization', auth());
+  expect(result.status).toBe(200); expect(result.body.wallet.balance).toBe(300);
+  expect(result.body.summary).toEqual({ totalCredits: 500, totalDebits: 200, count: 2 });
+  expect(result.body.transactions[0]).toMatchObject({ direction: 'Debit', amount: 200, balanceAfter: 300 });
+  expect(result.headers['cache-control']).toBe('no-store');
+});
+```
+
 ## Installation
+
+Prerequisites: **Node.js 18+** and npm, plus a **MongoDB replica set** — either a
+MongoDB Atlas cluster or a local `mongod` started with `--replSet` (the scheduling
+workflows use transactions, see [Troubleshooting](#troubleshooting)).
 
 ```bash
 # 1. Install dependencies for the frontend and the backend
@@ -316,9 +545,17 @@ node seed/seed.cjs
 
 The same rebuild is reachable by an Administrator at `GET /api/auth/seed`.
 
-To confirm both halves of that against a throwaway database — a fresh one gets
-seeded, a populated one is left alone, and the wipe route stays shut for
-everyone else — run:
+Two further seeders reproduce the evaluation snapshots used during Milestone 2
+rather than the demo dataset, and both accept `--uri`:
+
+```bash
+node seed/seed-atlas-baseline.cjs   # the captured Atlas baseline (30 accounts)
+node seed/seed-m2-complete.cjs      # baseline plus the Milestone 2 data
+```
+
+To confirm both halves of the empty-database rule against a throwaway database —
+a fresh one gets seeded, a populated one is left alone, and the wipe route stays
+shut for everyone else — run:
 
 ```bash
 node scripts/verify-seed-guard.cjs
@@ -494,8 +731,9 @@ the browser calls it directly instead of through the proxy.
 | `MAIL_PASS` | — | 16-char Gmail **App Password** (not the account password). Blank disables email |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | — | Stripe test keys for hosted extra-hours checkout and the webhook |
 | `PAYMENT_APP_ORIGIN` | `http://localhost:5173` | Client origin Stripe returns to after checkout |
-| `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` / `GOOGLE_CALENDAR_REDIRECT_URI` | — | Google OAuth client used by calendar sync |
+| `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` / `GOOGLE_CALENDAR_REDIRECT_URI` | — | Google OAuth client used by calendar sync and meeting links |
 | `CALENDAR_TOKEN_KEY` | — | Key used to encrypt stored calendar refresh tokens |
+| `UNIVERSITY_TIMEZONE` | `Africa/Cairo` | Timezone calendar sync and meeting links are created in |
 
 `.env` (client)
 
@@ -504,3 +742,126 @@ the browser calls it directly instead of through the proxy.
 | `VITE_API_PROXY_TARGET` | `http://localhost:5000` | Dev-only proxy target for `/api` |
 | `VITE_API_URL` | empty | Absolute backend URL for production builds |
 | `CLIENT_PORT` | `5173` | Port for the Vite dev server |
+
+## API Reference
+
+All routes live under `/api`. Protected routes expect
+`Authorization: Bearer <jwt>`; the role column is the role the route accepts
+after authentication. Responses are JSON unless marked otherwise.
+
+| Method | Route | Role | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | public | Sign in with a GUC email and password; returns the JWT |
+| `POST` | `/api/auth/forgot-password` | public | Email a one-time reset code |
+| `GET` | `/api/auth/me` | any signed-in | The current account, role and profile |
+| `GET` | `/api/students` | Coordinator, Administrator, Advisor | Student directory with search and filters (Advisor: assigned students only) |
+| `GET` | `/api/students/:id` | Coordinator, Administrator, Advisor | One student's full record; an Advisor may read only their own students |
+| `PATCH` | `/api/students/:id/advisor` | Coordinator, Administrator | Assign or reassign an Advisor |
+| `GET` | `/api/schedules/me` | Student | The signed-in student's weekly schedule |
+| `GET` | `/api/schedules/:studentId` | Advisor, Coordinator, Administrator | A student's weekly schedule for staff |
+| `GET` | `/api/academic-history/me` | Student | Term-by-term grades, GPA and standing |
+| `GET` | `/api/academic-history/me/transcript?year=2025/2026` | Student | One academic year's transcript |
+| `GET` | `/api/academic-history/me/pdf` | Student | The same history as a PDF (binary) |
+| `GET` / `PUT` | `/api/preferences/me` | Student | Read or replace the current term's scheduling preferences |
+| `POST` | `/api/slot-change-requests/me` | Student | Submit a slot-change request |
+| `GET` | `/api/slot-change-requests` | Advisor, Coordinator | Review queue (Advisor: assigned students only) |
+| `PATCH` | `/api/slot-change-requests/:id/approve` | Advisor, Coordinator | Approve a request and move the student's slot |
+| `GET` | `/api/graduation-plans` | Advisor, Coordinator | An Advisor's own plans; every submitted plan for a Coordinator |
+| `POST` | `/api/graduation-plans/:planId/decision` | Coordinator | Accept or reject a submitted plan with a response note |
+| `GET` | `/api/wallet/me` | Student | Wallet balance, summary and full transaction history |
+| `POST` | `/api/extra-hours` | Advisor | Submit an extra-hours request for a student |
+| `POST` | `/api/extra-hours/mine/:id/pay-wallet` | Student | Pay an approved request from the wallet |
+| `GET` | `/api/meetings` | Advisor, Coordinator, Student | Upcoming meetings and join links |
+| `POST` | `/api/meetings` | Advisor, Coordinator | Schedule a meeting with an Advising Student |
+| `GET` | `/api/billing/installments` | Student, Coordinator, Administrator | A student's installments, or one selected student's for staff |
+| `GET` | `/api/notifications` | any signed-in | The caller's notifications |
+| `PATCH` | `/api/notifications/:id/read` | any signed-in | Mark one notification as read |
+| `GET` | `/api/offerings` | Advisor, Coordinator, Administrator | Offerings with their lecture, tutorial and lab slots |
+| `PATCH` | `/api/offerings/:id/publish` | Administrator | Publish or unpublish an offering |
+
+Every endpoint above is implemented in `server/routes` and mounted in
+`server/server.js`; the route file for a path is named after its domain.
+
+## Tests
+
+Two runners, because the two halves are tested differently.
+
+### API and rule tests — Jest + Supertest
+
+Sixty suites live in `server/__tests__`. Most mock the Mongoose models and mount
+a single router inside an `express()` app, so a failure points at that route and
+its rules; the integration cases use `mongodb-memory-server`.
+
+```bash
+npm --prefix server test                # every suite
+npm --prefix server test -- walletView  # one suite
+```
+
+| Suite | What it proves |
+| --- | --- |
+| `walletView.test.js` | A student reads only their own wallet; staff, inactive accounts and normal students are refused |
+| `slotChangeDecision.replset.test.js` | A slot-change approval or rejection is atomic under a replica set |
+| `extraHoursPayment.integration.test.js` | Wallet payment, Stripe checkout and deferral all settle the same request exactly once |
+| `advisingMeetings.test.js` | Meeting windows, link validation and role access |
+| `graduationPlan.test.js` | Plan credit limits, prerequisite ordering and private drafts |
+| `swapRequestSeedRace.test.js` | Two students completing the same open swap cannot both win |
+| `seedOnBoot.test.js` | A fresh database is seeded and a populated one is left untouched |
+
+### Client logic tests — node:test
+
+The client has four suites for logic that does not need a DOM, run with Node's
+built-in runner:
+
+```bash
+npm test
+```
+
+`src/lib/notificationLinks.test.mjs`, `scheduleHistoryQuery.test.mjs`,
+`sessionStore.test.mjs` and `slotChangeDecisionFlow.test.mjs`.
+
+## Contribute
+
+This is a course project, but the repository follows a normal contribution flow:
+
+1. Branch from `main`, one branch per feature, named for the change
+   (`feat/advising-meetings`, `fix/wallet-empty-state`).
+2. Keep `main` working: `npm run build` and `npm --prefix server test` before a
+   pull request.
+3. Open a pull request against `main` and describe the problem, the change and
+   how it was verified. Screenshots help for UI work.
+4. Do not edit `ui-system/**` in place. It is a vendored, read-only design
+   system; visual changes go through `brand.css` and a record in `decisions/`.
+5. Commit early and often, and never force-push a shared branch.
+
+## Credits
+
+- Course brief, requirement sheets and the README rubric: Advanced Computer Lab
+  (CSEN 704 / DMET 706), German University in Cairo.
+- Icons: [Lucide](https://lucide.dev) and [skillicons.dev](https://skillicons.dev);
+  badges by [shields.io](https://shields.io).
+- Font: [Public Sans](https://public-sans.digital.gov/) via
+  [Fontsource](https://fontsource.org) (SIL OFL 1.1).
+- Libraries: React, React Router, Vite, TypeScript, Tailwind CSS, Express,
+  Mongoose, Zod, `jsonwebtoken`, `bcryptjs`, Nodemailer, PDFKit, jsPDF,
+  `jspdf-autotable`, the Stripe SDK, Jest, Supertest, `mongodb-memory-server`,
+  `concurrently` and `nodemon`.
+- Services: MongoDB Atlas, the Google Calendar and Meet APIs, Gmail SMTP and
+  Stripe in test mode.
+- Documentation used while building: the React, Express, Mongoose, Tailwind CSS,
+  Stripe and Google Calendar API docs, plus MDN. Tutorials were read for
+  reference; no third-party source files are copied into the project.
+
+## License
+
+The project is released under the **MIT License**.
+
+Third-party components keep their own licences:
+
+| Component | Licence |
+| --- | --- |
+| Stripe Node SDK / Stripe API integration | Apache-2.0 |
+| React, React Router, Vite, Express, Mongoose, Zod, Nodemailer, PDFKit, jsPDF | MIT |
+| Lucide icons | ISC |
+| Public Sans | SIL OFL 1.1 |
+| MongoDB (used as a service, not redistributed) | SSPL |
+| Google Calendar / Meet APIs | Google APIs Terms of Service |
