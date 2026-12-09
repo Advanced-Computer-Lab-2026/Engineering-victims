@@ -1067,6 +1067,8 @@ describe('courses beside the thesis', () => {
     expect(route).toBeTruthy();
     expect(route.conditional).toBe(true);
     expect(route.condition.kind).toBe('thesis');
+    expect(route.condition.text).toMatch(/delayed students/);
+    expect(route.condition.text).toMatch(/approval/);
     expect(route.finishIndex).toBeLessThan(fastest.finishIndex);
     expect(path.recommendedRouteId).not.toBe('thesisAlongside');
   });

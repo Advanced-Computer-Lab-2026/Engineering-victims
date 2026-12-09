@@ -982,10 +982,10 @@ const buildAcademicPath = ({
         beside.besideThesis = { courses: codes, extraHours: beside.besideHours, feeLE: fee };
         beside.condition = {
           kind: 'thesis',
-          badge: 'Extra hours',
+          badge: 'Needs approval',
           title: 'Only if you take courses beside the thesis',
-          text: `This route assumes you write the thesis at the GUC in ${beside.thesisTerm} and take ${codes.join(', ')} beside it. The regulations allow at most 2 core courses, plus one German level and/or one humanity course, next to the thesis. The thesis is a full load, so those ${beside.besideHours} credit hours are charged as extra hours, about LE ${fee.toLocaleString('en-US')} at LE ${EXTRA_HOUR_FEE_LE.toLocaleString('en-US')} an hour (GUC price policy), and a semester may not go over ${MAX_SEMESTER_HOURS} hours. It is not possible with a thesis abroad.`,
-          short: 'Only works if you pay extra hours for courses beside the thesis.',
+          text: `This route assumes you write the thesis at the GUC in ${beside.thesisTerm} and take ${codes.join(', ')} beside it. The regulations allow at most 2 core courses, plus one German level and/or one humanity course, next to the thesis. The thesis is a full load, so those ${beside.besideHours} credit hours are charged as extra hours, about LE ${fee.toLocaleString('en-US')} at LE ${EXTRA_HOUR_FEE_LE.toLocaleString('en-US')} an hour (GUC price policy), and a semester may not go over ${MAX_SEMESTER_HOURS} hours. The regulations allow this only for delayed students writing the thesis at the GUC, so you need your Advisor's and the thesis coordinator's approval first, and it is not possible with a thesis abroad.`,
+          short: 'Only works with approval as a delayed student, and if you pay extra hours.',
         };
         routes.push(beside);
       }
