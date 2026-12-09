@@ -561,7 +561,7 @@ shut for everyone else — run:
 node scripts/verify-seed-guard.cjs
 ```
 
-Seeded logins:
+Seeded logins from `node seed/seed.cjs` — 26 accounts:
 
 | Role | Email | Password | Why this account exists |
 | --- | --- | --- | --- |
@@ -574,7 +574,7 @@ Seeded logins:
 | Coordinator | `rania.hosny@guc.edu.eg` | `password123` | Spare account, so *Add advisor* has something to promote without destroying a demo login |
 | Administrator | `admin@guc.edu.eg` | `password123` | Full access, and the `createdBy` on every term and course |
 
-Every student in the directory also gets a login account — passwords follow
+Every student in the base seed also gets a login account — passwords follow
 `FirstnameLastname2006`:
 
 | Student type | Email | Password |
@@ -602,7 +602,109 @@ Every student in the directory also gets a login account — passwords follow
 directory and the login record, so his login is rejected with "account is
 currently inactive" — useful for exercising that path.
 
+### Evaluation snapshot accounts (`seed-m2-complete.cjs`)
+
+The Milestone 2 seeder restores the captured Atlas baseline and then adds the
+evaluation students, so a snapshot database holds **108 accounts**: 1 Administrator,
+2 Coordinators, 5 Advisors and 100 Students (99 active). The staff logins and the
+18 students above are part of it; the other **82 students** are listed below. They
+follow the same `FirstnameLastname2006` rule (hyphens are dropped) and are all
+active.
+
+<details>
+<summary>All 82 additional student accounts</summary>
+
+| Name | Email | Password | Type |
+| --- | --- | --- | --- |
+| Adam Sherif | `adam.sherif@student.guc.edu.eg` | `AdamSherif2006` | Advising |
+| Adham Metwaly | `adham.metwaly@student.guc.edu.eg` | `AdhamMetwaly2006` | Advising |
+| Adham Samir | `adham.samir@student.guc.edu.eg` | `AdhamSamir2006` | Advising |
+| Ali Mostafa | `ali.mostafa@student.guc.edu.eg` | `AliMostafa2006` | Advising |
+| Alyaa Samir | `alyaa.samir@student.guc.edu.eg` | `AlyaaSamir2006` | Advising |
+| Bassel Sherif | `bassel.sherif@student.guc.edu.eg` | `BasselSherif2006` | Advising |
+| Bassem Adel | `bassem.adel@student.guc.edu.eg` | `BassemAdel2006` | Advising |
+| Dalia Fathy | `dalia.fathy@student.guc.edu.eg` | `DaliaFathy2006` | Advising |
+| Dina Wagdy | `dina.wagdy@student.guc.edu.eg` | `DinaWagdy2006` | Advising |
+| Farah Gamal | `farah.gamal@student.guc.edu.eg` | `FarahGamal2006` | Advising |
+| Farah Nabil | `farah.nabil@student.guc.edu.eg` | `FarahNabil2006` | Advising |
+| Habiba Wael | `habiba.wael@student.guc.edu.eg` | `HabibaWael2006` | Advising |
+| Hager Khaled | `hager.khaled@student.guc.edu.eg` | `HagerKhaled2006` | Advising |
+| Hazem Tarek | `hazem.tarek@student.guc.edu.eg` | `HazemTarek2006` | Advising |
+| Heba Nassar | `heba.nassar@student.guc.edu.eg` | `HebaNassar2006` | Advising |
+| Heba Sherif | `heba.sherif@student.guc.edu.eg` | `HebaSherif2006` | Advising |
+| Hoda Fathy | `hoda.fathy@student.guc.edu.eg` | `HodaFathy2006` | Advising |
+| Hossam Eldin | `hossam.eldin@student.guc.edu.eg` | `HossamEldin2006` | Advising |
+| Jana Khaled | `jana.khaled@student.guc.edu.eg` | `JanaKhaled2006` | Advising |
+| Jana Samir | `jana.samir@student.guc.edu.eg` | `JanaSamir2006` | Advising |
+| Jana Tarek | `jana.tarek@student.guc.edu.eg` | `JanaTarek2006` | Advising |
+| Kareem Adel | `kareem.adel@student.guc.edu.eg` | `KareemAdel2006` | Advising |
+| Kareem Samir | `kareem.samir@student.guc.edu.eg` | `KareemSamir2006` | Advising |
+| Karim Nasser | `karim.nasser@student.guc.edu.eg` | `KarimNasser2006` | Normal |
+| Karim Tarek | `karim.tarek@student.guc.edu.eg` | `KarimTarek2006` | Advising |
+| Karim Wahid | `karim.wahid@student.guc.edu.eg` | `KarimWahid2006` | Advising |
+| Khaled Walid | `khaled.walid@student.guc.edu.eg` | `KhaledWalid2006` | Advising |
+| Layla Magdy | `layla.magdy@student.guc.edu.eg` | `LaylaMagdy2006` | Advising |
+| Malak Youssef | `malak.youssef@student.guc.edu.eg` | `MalakYoussef2006` | Advising |
+| Mariam Adel | `mariam.adel@student.guc.edu.eg` | `MariamAdel2006` | Advising |
+| Mariam Hossam | `mariam.hossam@student.guc.edu.eg` | `MariamHossam2006` | Advising |
+| Marwan Tarek | `marwan.tarek@student.guc.edu.eg` | `MarwanTarek2006` | Advising |
+| Mazen Amr | `mazen.amr@student.guc.edu.eg` | `MazenAmr2006` | Normal |
+| Mazen Nabil | `mazen.nabil@student.guc.edu.eg` | `MazenNabil2006` | Advising |
+| Mazen Wael | `mazen.wael@student.guc.edu.eg` | `MazenWael2006` | Advising |
+| Menna Allah | `menna.allah@student.guc.edu.eg` | `MennaAllah2006` | Advising |
+| Mostafa Hatem | `mostafa.hatem@student.guc.edu.eg` | `MostafaHatem2006` | Advising |
+| Mostafa Khaled | `mostafa.khaled@student.guc.edu.eg` | `MostafaKhaled2006` | Normal |
+| Nada Ibrahim | `nada.ibrahim@student.guc.edu.eg` | `NadaIbrahim2006` | Advising |
+| Nada Walid | `nada.walid@student.guc.edu.eg` | `NadaWalid2006` | Advising |
+| Nadia Adel | `nadia.adel@student.guc.edu.eg` | `NadiaAdel2006` | Advising |
+| Nadia Sherif | `nadia.sherif@student.guc.edu.eg` | `NadiaSherif2006` | Normal |
+| Nadine Ashraf | `nadine.ashraf@student.guc.edu.eg` | `NadineAshraf2006` | Advising |
+| Nouran Hesham | `nouran.hesham@student.guc.edu.eg` | `NouranHesham2006` | Advising |
+| Nouran Magdy | `nouran.magdy@student.guc.edu.eg` | `NouranMagdy2006` | Advising |
+| Nourhan Adel | `nourhan.adel@student.guc.edu.eg` | `NourhanAdel2006` | Normal |
+| Nourhan Fadel | `nourhan.fadel@student.guc.edu.eg` | `NourhanFadel2006` | Advising |
+| Nourhan Tarek | `nourhan.tarek@student.guc.edu.eg` | `NourhanTarek2006` | Normal |
+| Omar Bakr | `omar.bakr@student.guc.edu.eg` | `OmarBakr2006` | Advising |
+| Omar Dawoud | `omar.dawoud@student.guc.edu.eg` | `OmarDawoud2006` | Advising |
+| Omar Khaled | `omar.khaled@student.guc.edu.eg` | `OmarKhaled2006` | Normal |
+| Omar Sherif | `omar.sherif@student.guc.edu.eg` | `OmarSherif2006` | Advising |
+| Ramy Hesham | `ramy.hesham@student.guc.edu.eg` | `RamyHesham2006` | Advising |
+| Rana Hossam | `rana.hossam@student.guc.edu.eg` | `RanaHossam2006` | Advising |
+| Rawan Essam | `rawan.essam@student.guc.edu.eg` | `RawanEssam2006` | Advising |
+| Reem Nabil | `reem.nabil@student.guc.edu.eg` | `ReemNabil2006` | Advising |
+| Salma Ashraf | `salma.ashraf@student.guc.edu.eg` | `SalmaAshraf2006` | Advising |
+| Salma Badawi | `salma.badawi@student.guc.edu.eg` | `SalmaBadawi2006` | Advising |
+| Salma Gamal | `salma.gamal@student.guc.edu.eg` | `SalmaGamal2006` | Advising |
+| Salma Magdy | `salma.magdy@student.guc.edu.eg` | `SalmaMagdy2006` | Advising |
+| Salma Tarek | `salma.tarek@student.guc.edu.eg` | `SalmaTarek2006` | Advising |
+| Salma Wahid | `salma.wahid@student.guc.edu.eg` | `SalmaWahid2006` | Advising |
+| Seif El-Masry | `seif.elmasry@student.guc.edu.eg` | `SeifElmasry2006` | Advising |
+| Seif Eldin | `seif.eldin@student.guc.edu.eg` | `SeifEldin2006` | Normal |
+| Sherif Hamed | `sherif.hamed@student.guc.edu.eg` | `SherifHamed2006` | Advising |
+| Tamer Fawzy | `tamer.fawzy@student.guc.edu.eg` | `TamerFawzy2006` | Advising |
+| Tarek Hossam | `tarek.hossam@student.guc.edu.eg` | `TarekHossam2006` | Normal |
+| Tarek Mansour | `tarek.mansour@student.guc.edu.eg` | `TarekMansour2006` | Advising |
+| Tarek Nabil | `tarek.nabil@student.guc.edu.eg` | `TarekNabil2006` | Advising |
+| Yara Mostafa | `yara.mostafa@student.guc.edu.eg` | `YaraMostafa2006` | Advising |
+| Yara Sherif | `yara.sherif@student.guc.edu.eg` | `YaraSherif2006` | Normal |
+| Yasmin Tarek | `yasmin.tarek@student.guc.edu.eg` | `YasminTarek2006` | Advising |
+| Yassin Mansour | `yassin.mansour@student.guc.edu.eg` | `YassinMansour2006` | Advising |
+| Yehia Gamal | `yehia.gamal@student.guc.edu.eg` | `YehiaGamal2006` | Advising |
+| Youssef Adel | `youssef.adel@student.guc.edu.eg` | `YoussefAdel2006` | Advising |
+| Youssef Galal | `youssef.galal@student.guc.edu.eg` | `YoussefGalal2006` | Advising |
+| Youssef Hegazy | `youssef.hegazy@student.guc.edu.eg` | `YoussefHegazy2006` | Advising |
+| Youssef Mansour | `youssef.mansour@student.guc.edu.eg` | `YoussefMansour2006` | Advising |
+| Zeina Hossam | `zeina.hossam@student.guc.edu.eg` | `ZeinaHossam2006` | Advising |
+| Zeyad Essam | `zeyad.essam@student.guc.edu.eg` | `ZeyadEssam2006` | Advising |
+| Ziad Amr | `ziad.amr@student.guc.edu.eg` | `ZiadAmr2006` | Advising |
+| Ziad Ashraf | `ziad.ashraf@student.guc.edu.eg` | `ZiadAshraf2006` | Advising |
+
+</details>
+
 ### What the seed guarantees
+
+The counts below describe `node seed/seed.cjs`. The Milestone 2 snapshot applies
+the same rules and scales the directory to 100 students.
 
 The dataset is built so that no screen, filter or action is decorative:
 
