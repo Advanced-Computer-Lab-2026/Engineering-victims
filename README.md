@@ -839,7 +839,7 @@ proves it and `node scripts/audit-demo-rules.cjs` checks the app's own rules.
 | `salma.ibrahim@student.guc.edu.eg` | AI Academic Path | Three guaranteed routes finishing in different months (Jan 2030, Jun 2030, Jan 2031), plus a Summer route with a likely and a best-case date |
 | `ahmed.sherif@student.guc.edu.eg` | AI Academic Path | Probation: a reduced allowance makes the balanced route two years slower, with the probation recovery warning |
 | `ziad.hamdy@student.guc.edu.eg` | AI Academic Path | A failed prerequisite sets the finish date, so every guaranteed route ties; Summer brings it forward (needs `npm run seed:academic-path`) |
-| `omar.fathy@student.guc.edu.eg` | AI Academic Path | The first and second makeup routes: Jan 2029 without a makeup, Jun 2028 with one (needs `npm run seed:academic-path`) |
+| `omar.fathy@student.guc.edu.eg` | AI Academic Path | The first and second makeup routes (Jun 2029 without a makeup, Jun 2028 with one), courses beside the thesis and a repeated thesis (needs `npm run seed:academic-path`) |
 | `dina.mostafa@student.guc.edu.eg` | Weekly schedule | No schedule at all (`Not Started`) |
 | `omar.nabil@student.guc.edu.eg` | Advising schedule draft | An incomplete saved draft backed by `Draft` schedule rows |
 | `nour.elsayed@student.guc.edu.eg` | Advising schedule draft | A `Reopened` draft with two saved courses and a history reason |
