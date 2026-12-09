@@ -609,7 +609,9 @@ evaluation students, so a snapshot database holds **108 accounts**: 1 Administra
 2 Coordinators, 5 Advisors and 100 Students (99 active). The staff logins and the
 18 students above are part of it; the other **82 students** are listed below. They
 follow the same `FirstnameLastname2006` rule (hyphens are dropped) and are all
-active.
+active. The same list is exported as
+[`FINAL_SEED_ACCOUNTS.xlsx`](./FINAL_SEED_ACCOUNTS.xlsx), together with the
+Milestone 2 requirement matrix.
 
 <details>
 <summary>All 82 additional student accounts</summary>
