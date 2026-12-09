@@ -355,7 +355,7 @@ const AcademicPathPage: React.FC = () => {
             <Card tone="raised" className="h-full p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-body font-semibold text-on-surface">{term.label}</h3>
-                <span className="text-caption tabular-nums text-on-surface-variant">
+                <span className="shrink-0 whitespace-nowrap text-caption tabular-nums text-on-surface-variant">
                   {term.isThesis
                     ? term.courses.some((course) => course.besideThesis)
                       ? `Full load + ${term.courses.filter((course) => course.besideThesis).reduce((sum, course) => sum + course.creditHours, 0)} extra hrs`
@@ -377,46 +377,53 @@ const AcademicPathPage: React.FC = () => {
                 {term.courses.map((course) => (
                   <li
                     key={course.id}
-                    className={`flex items-start justify-between gap-2 text-body ${
+                    className={`text-body ${
                       course.isThesis ? 'rounded-md bg-primary-container px-2 py-2 text-on-primary-container' : ''
                     } ${
                       priorityRank.has(course.code) ? 'border-l-2 border-primary pl-2' : ''
                     }`}
                   >
-                    <span className="min-w-0">
-                      <span className="font-medium text-on-surface">{course.code}</span>
-                      <span className="block truncate text-caption text-on-surface-variant">{course.name}</span>
-                    </span>
-                    <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                      {course.isThesis && <Badge tone="indigo">Winter or Spring only</Badge>}
-                      {priorityRank.has(course.code) && (
-                        <Badge tone="indigo">Priority {priorityRank.get(course.code)}</Badge>
-                      )}
-                      {course.isRetake && (
-                        <Badge tone="rose" dot>
-                          Retake
-                        </Badge>
-                      )}
-                      {course.summerDemand && (
-                        <Badge tone="amber" dot>
-                          Needs enough registrations
-                        </Badge>
-                      )}
-                      {course.isPlaceholder && <Badge tone="neutral">You choose</Badge>}
-                      {course.besideThesis && (
-                        <Badge tone="amber" dot>
-                          Extra hours
-                        </Badge>
-                      )}
-                      {course.needsApproval && (
-                        <Badge tone="amber" dot>
-                          Needs Advisor approval
-                        </Badge>
-                      )}
-                      {!course.isThesis && (
-                        <span className="text-caption tabular-nums text-on-surface-variant">{course.creditHours} hrs</span>
-                      )}
-                    </span>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="font-medium text-on-surface">{course.code}</span>
+                        <span className="block truncate text-caption text-on-surface-variant">{course.name}</span>
+                      </span>
+                      {/* Short badges stay beside the hours; the long ones get their own line below. */}
+                      <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                        {priorityRank.has(course.code) && (
+                          <Badge tone="indigo">Priority {priorityRank.get(course.code)}</Badge>
+                        )}
+                        {course.isRetake && (
+                          <Badge tone="rose" dot>
+                            Retake
+                          </Badge>
+                        )}
+                        {course.isPlaceholder && <Badge tone="neutral">You choose</Badge>}
+                        {!course.isThesis && (
+                          <span className="text-caption tabular-nums text-on-surface-variant">{course.creditHours} hrs</span>
+                        )}
+                      </span>
+                    </div>
+                    {(course.isThesis || course.summerDemand || course.besideThesis || course.needsApproval) && (
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {course.isThesis && <Badge tone="indigo">Winter or Spring only</Badge>}
+                        {course.summerDemand && (
+                          <Badge tone="amber" dot className="!whitespace-normal">
+                            Needs enough registrations
+                          </Badge>
+                        )}
+                        {course.besideThesis && (
+                          <Badge tone="amber" dot className="!whitespace-normal">
+                            Extra hours
+                          </Badge>
+                        )}
+                        {course.needsApproval && (
+                          <Badge tone="amber" dot className="!whitespace-normal">
+                            Needs Advisor approval
+                          </Badge>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
