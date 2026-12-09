@@ -31,6 +31,7 @@ const DEMOS = [
     major: 'Computer Science',
     currentSemester: 5,
     academicStanding: 'Good Standing',
+    // CSEN 401 (semester 4) is still untaken: his failed CSEN 301 blocks it.
     advisingReason: 'Unattended courses',
     workflowStatus: 'Not Started',
     advisorEmail: 'karim.fahmy@guc.edu.eg',
@@ -50,7 +51,8 @@ const DEMOS = [
     major: 'Computer Science',
     currentSemester: 7,
     academicStanding: 'Good Standing',
-    advisingReason: 'Unattended courses',
+    // No earlier course is left untaken and only one is failed, so only a transfer fits his record.
+    advisingReason: 'Transfer from another major or university',
     workflowStatus: 'Not Started',
     advisorEmail: 'mona.adel@guc.edu.eg',
     studyGroup: '7th Semester',
