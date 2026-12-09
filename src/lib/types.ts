@@ -1031,3 +1031,121 @@ export interface StudentRemovalRequestsResponse {
   /** True only for the student's assigned Advisor. */
   canRequest: boolean;
 }
+
+/** AI Academic Path — one course placed in a route. */
+export interface AcademicPathCourse {
+  id: string;
+  code: string;
+  name: string;
+  creditHours: number;
+  isRetake: boolean;
+  unlocks: number;
+  /** In a Summer round that does not usually run it, so it needs enough students to register. */
+  summerDemand: boolean;
+}
+
+export interface AcademicPathTerm {
+  season: string;
+  academicYear: string;
+  label: string;
+  /** 1 or 2 for a Summer round, null for Winter and Spring. */
+  round: number | null;
+  semester: number;
+  hours: number;
+  limit: number;
+  /** Under 60% of the regular load, so the student would not count as full-time that term. */
+  belowMinimum: boolean;
+  /** 60% of the regular allowance (the least that counts as full-time); null for Summer rounds. */
+  minimumHours: number | null;
+  courses: AcademicPathCourse[];
+}
+
+export interface AcademicPathRoute {
+  id: 'fastest' | 'balanced' | 'curriculum' | 'summer' | 'makeup' | 'makeup2';
+  label: string;
+  description: string;
+  /** True when the route only works if something outside the student's control happens. */
+  conditional: boolean;
+  /** What the route depends on, in words the student can read. Null for the guaranteed routes. */
+  condition: { kind: 'summer' | 'makeup'; badge: string; title: string; text: string; short: string } | null;
+  /** The failed courses a makeup exam would clear, and what the exams cost (LE). */
+  makeupCourses?: Array<{ id: string; code: string; name: string }>;
+  makeupFeeLE?: number;
+  /** Courses placed in a Summer round that only opens them if enough students register. */
+  demandCourses: string[];
+  /**
+   * Summer route only: the same route if courses may also go in the other
+   * Summer round. Present only when it finishes strictly earlier.
+   */
+  bestCase?: Pick<
+    AcademicPathRoute,
+    | 'terms'
+    | 'termCount'
+    | 'semesterCount'
+    | 'summerRoundCount'
+    | 'peakHours'
+    | 'graduationTerm'
+    | 'expectedFinish'
+    | 'demandCourses'
+    | 'lowLoadTerms'
+    | 'unplaced'
+  > | null;
+  terms: AcademicPathTerm[];
+  termCount: number;
+  /** Winter and Spring semesters, and Summer rounds, counted apart. */
+  semesterCount: number;
+  summerRoundCount: number;
+  lowLoadTerms: number;
+  /** Semesters of study at the finish, and whether that passes the 65% extension limit. */
+  totalSemesters: number | null;
+  exceedsMaxDuration: boolean;
+  totalHours: number;
+  peakHours: number;
+  /** Null when the route cannot finish every required course. */
+  graduationTerm: string | null;
+  expectedFinish: string | null;
+  unplaced: Array<{ id: string; code: string; name: string }>;
+}
+
+export interface AcademicPathPriority {
+  id: string;
+  code: string;
+  name: string;
+  creditHours: number;
+  isRetake: boolean;
+  unlocks: number;
+  chain: number;
+  reasons: string[];
+}
+
+export interface AcademicPathAdvice {
+  headline: string;
+  routes: Array<{ id: string; summary: string; tradeoff: string }>;
+  priorities: Array<{ code: string; why: string }>;
+  watchOuts: string[];
+}
+
+export interface AcademicPathResponse {
+  generatedAt: string;
+  complete: boolean;
+  recommendedRouteId: AcademicPathRoute['id'] | null;
+  summary: {
+    major: string;
+    currentSemester: number;
+    academicStanding: string;
+    gpa: number | null;
+    completedHours: number;
+    currentHours: number;
+    remainingHours: number;
+    remainingCourses: number;
+    summerRoundLimit: number;
+    retakes: number;
+    isProbation: boolean;
+  };
+  routes: AcademicPathRoute[];
+  priorities: AcademicPathPriority[];
+  assumptions: string[];
+  advice: AcademicPathAdvice;
+  /** "ok" and "cached" carry Gemini's wording; the others are computed text. */
+  ai: { status: 'ok' | 'cached' | 'disabled' | 'unavailable'; model: string | null; reason?: string };
+}

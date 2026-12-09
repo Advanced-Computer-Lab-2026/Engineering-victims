@@ -50,6 +50,7 @@ const MyExtraHoursRequestsPage = React.lazy(() => import('./pages/MyExtraHoursRe
 const InstallmentBillingPage = React.lazy(() => import('./pages/InstallmentBillingPage'));
 const ExtraHoursFinancePage = React.lazy(() => import('./pages/ExtraHoursFinancePage'));
 const MeetingsPage = React.lazy(() => import('./pages/MeetingsPage'));
+const AcademicPathPage = React.lazy(() => import('./pages/AcademicPathPage'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -151,6 +152,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/my-extra-hours-requests" element={<MyExtraHoursRequestsPage />} />
           {/* Req 114: the accepted graduation plan, when there is one. */}
           <Route path="/my-graduation-plan" element={<MyGraduationPlanPage />} />
+          {/* Sprint 3: routes to graduation for an Advising Student. */}
+          <Route path="/academic-path" element={<AcademicPathPage />} />
           {/* Req 54: an Advising Student's own history. */}
           <Route path="/academic-history" element={<AcademicHistoryPage />} />
           {/* Req 55: an Advising Student's own transcript, one academic year at a time. */}

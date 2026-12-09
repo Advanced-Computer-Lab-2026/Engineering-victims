@@ -20,6 +20,7 @@ import {
   Wallet,
   Receipt,
   ArrowRightLeft,
+  Sparkles,
 } from 'lucide-react';
 import type { Role, StudentType } from './types';
 
@@ -216,6 +217,15 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['Student'],
     studentTypes: ['Advising Student'],
     description: 'View the graduation plan accepted by the Coordinator.',
+  },
+  // Sprint 3 extra feature: routes to graduation, explained by Gemini when configured.
+  {
+    to: '/academic-path', group: 'Studies',
+    label: 'AI Academic Path',
+    icon: Sparkles,
+    roles: ['Student'],
+    studentTypes: ['Advising Student'],
+    description: 'Compare routes to graduation, see what to take first and when you could finish.',
   },
   // Req 32: both student types see their own registered courses and credits.
   {
