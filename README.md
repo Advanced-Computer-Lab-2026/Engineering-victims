@@ -267,7 +267,8 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
   placeholders the student chooses later; electives already taken are subtracted
 - Two **thesis routes** for students close to it: **courses beside the thesis**
   (at most 2 core plus a German or humanity course, charged as extra hours, not
-  on probation) and **"If the thesis is repeated"**, a setback that shows what a
+  on probation; the Summer route also takes them, as an optional extra that is
+  kept only when it finishes sooner) and **"If the thesis is repeated"**, a setback that shows what a
   failed thesis would cost. A student who meets the conditions is also told they
   may write the thesis abroad (GPA 2.5 or better, German level 4)
 - An **Advisor exception** route, for a failed prerequisite: with a passing

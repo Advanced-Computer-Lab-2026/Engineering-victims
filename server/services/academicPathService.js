@@ -191,6 +191,8 @@ const ROUTES = [
     followsCurriculum: false,
     // 'usual': a course only goes in the Summer round that usually runs it.
     useSummer: 'usual',
+    // The fastest route: a student who pays for extra hours anyway may also take courses beside the thesis.
+    alongside: true,
     // Summer offerings are not confirmed until the university publishes them,
     // so this route is shown as a possibility and never recommended.
     conditional: true,
@@ -224,6 +226,14 @@ const EXCEPTION_ROUTE = {
  * and are not counted here.
  */
 const MAX_REPEATS = 2;
+
+/** The courses a route takes beside the thesis, with their extra hours and the fee, or null if none. */
+const describeBeside = (route) => {
+  const courses = route.terms.flatMap((term) => term.courses.filter((course) => course.besideThesis));
+  if (!courses.length) return null;
+  const extraHours = courses.reduce((sum, course) => sum + course.creditHours, 0);
+  return { courses: courses.map((course) => course.code), extraHours, feeLE: extraHours * EXTRA_HOUR_FEE_LE };
+};
 
 /** The fastest route with the few courses the thesis regulations allow beside the thesis. */
 const THESIS_ALONGSIDE_ROUTE = {
@@ -641,7 +651,10 @@ const courseView = (course, impact, onDemand = new Set(), approval = new Set()) 
 });
 
 /** One route: its non-empty terms, the finish estimate and a rule self-check. */
-const buildRoute = (definition, { remaining, terms, allowances, semesters, impact, currentSemester, gpaInfo = null }) => {
+const buildRoute = (
+  definition,
+  { remaining, terms, allowances, semesters, impact, currentSemester, gpaInfo = null, allowAlongside = true }
+) => {
   // Summer rounds have their own fixed limit; the load factor only scales Winter and Spring.
   const limits = allowances.map((limit, index) =>
     terms[index].season === 'Summer' ? limit : Math.max(1, Math.floor(limit * definition.loadFactor))
@@ -656,7 +669,7 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     useSummer: definition.useSummer || false,
     currentSemester,
     gpaInfo,
-    alongside: definition.alongside ? { ...THESIS_ALONGSIDE } : null,
+    alongside: definition.alongside && allowAlongside ? { ...THESIS_ALONGSIDE } : null,
     repeatThesis: Boolean(definition.repeatThesis),
   });
   // Courses the regulations allow beside the thesis stay in its semester.
@@ -761,6 +774,22 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
 };
 
 /**
+ * Builds a route that may take courses beside the thesis, but only keeps them
+ * when they bring the finish forward: a fee for nothing would only mislead.
+ * When kept, the route records when it would finish without them.
+ */
+const buildWithOptionalBeside = (definition, inputs) => {
+  const route = buildRoute(definition, inputs);
+  if (!definition.alongside || !inputs.allowAlongside) return route;
+  const info = describeBeside(route);
+  if (!info) return route;
+  const plain = buildRoute(definition, { ...inputs, allowAlongside: false });
+  const helps = route.finishIndex !== null && (plain.finishIndex === null || route.finishIndex < plain.finishIndex);
+  if (!helps) return plain;
+  return { ...route, besideThesis: { ...info, finishWithout: plain.expectedFinish } };
+};
+
+/**
  * The courses to put first, with the facts that make them urgent. The reasons
  * are plain facts computed here; the advice layer only rephrases them.
  */
@@ -836,16 +865,27 @@ const buildAcademicPath = ({
   );
   const semesters = termSemestersFor(terms, student.currentSemester);
   const impact = courseImpact(remaining);
-  const inputs = { remaining, terms, allowances, semesters, impact, currentSemester: student.currentSemester, gpaInfo };
+  // Extra hours are not available on probation, so no route may take courses beside the thesis then.
+  const isProbationNow = deriveAllowance({ student, gpa: history.summary.gpa }).isProbation;
+  const inputs = {
+    remaining,
+    terms,
+    allowances,
+    semesters,
+    impact,
+    currentSemester: student.currentSemester,
+    gpaInfo,
+    allowAlongside: !isProbationNow,
+  };
 
-  const routes = remaining.length ? ROUTES.map((definition) => buildRoute(definition, inputs)) : [];
+  const routes = remaining.length ? ROUTES.map((definition) => buildWithOptionalBeside(definition, inputs)) : [];
 
   const summerRoute = routes.find((route) => route.id === 'summer');
   if (summerRoute) {
     // The best case: the same route, but a course may also go in the other
     // Summer round if enough students register for it. Shown only when it is
     // strictly earlier than the likely plan.
-    const best = buildRoute(SUMMER_BEST_CASE, inputs);
+    const best = buildWithOptionalBeside(SUMMER_BEST_CASE, inputs);
     const earlier =
       best.finishIndex !== null && (summerRoute.finishIndex === null || best.finishIndex < summerRoute.finishIndex);
     summerRoute.bestCase = earlier
@@ -868,6 +908,14 @@ const buildAcademicPath = ({
         }
       : null;
 
+    // On the fastest route a student who pays for extra hours anyway may take courses beside the thesis.
+    // That part is optional, so the route also says when it would finish without it.
+    let besideNote = '';
+    const beside = summerRoute.besideThesis;
+    if (beside) {
+      besideNote = ` Taking ${beside.courses.join(', ')} beside the thesis is optional: they count as ${beside.extraHours} extra hours (about LE ${beside.feeLE.toLocaleString('en-US')} at LE ${EXTRA_HOUR_FEE_LE.toLocaleString('en-US')} an hour) and need approval as a delayed student. Without them this route finishes in ${beside.finishWithout}.`;
+    }
+
     summerRoute.condition = {
       kind: 'summer',
       badge: 'Depends on Summer',
@@ -876,7 +924,7 @@ const buildAcademicPath = ({
         summerRoute.bestCase
           ? ` The best case also places courses in the other round (${summerRoute.bestCase.demandCourses.join(', ')}), which the university only opens if enough students register for them.`
           : ''
-      } Check the published Summer offerings before relying on these dates. The compulsory internship (at least 6 weeks) also takes place in the Summer recess, so plan it around these rounds.`,
+      } Check the published Summer offerings before relying on these dates. The compulsory internship (at least 6 weeks) also takes place in the Summer recess, so plan it around these rounds.${besideNote}`,
       short: 'Only works if the university runs the usual Summer courses shown.',
       internship: true,
     };
@@ -971,15 +1019,14 @@ const buildAcademicPath = ({
   }
 
   // The thesis: courses beside it (a conditional shortcut) and a repeat (a conditional setback).
-  const isProbationNow = deriveAllowance({ student, gpa: history.summary.gpa }).isProbation;
   if (fastestRoute?.hasThesis && fastestRoute.finishIndex != null) {
     if (!isProbationNow) {
       const beside = buildRoute(THESIS_ALONGSIDE_ROUTE, inputs);
       if (beside.finishIndex !== null && beside.finishIndex < fastestRoute.finishIndex && beside.besideHours > 0) {
-        const codes = beside.terms
-          .flatMap((term) => term.courses.filter((course) => course.besideThesis).map((course) => course.code));
-        const fee = beside.besideHours * EXTRA_HOUR_FEE_LE;
-        beside.besideThesis = { courses: codes, extraHours: beside.besideHours, feeLE: fee };
+        const info = describeBeside(beside);
+        const codes = info.courses;
+        const fee = info.feeLE;
+        beside.besideThesis = info;
         beside.condition = {
           kind: 'thesis',
           badge: 'Needs approval',

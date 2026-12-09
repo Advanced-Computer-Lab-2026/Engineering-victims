@@ -198,7 +198,9 @@ const mergeAdvice = (path, fallback, answer) => {
   // A date may only be one the engine computed. A route's own summary may only
   // name that route's dates, so it cannot quote another route's finish as its own.
   const knownDates = new Set(
-    path.routes.flatMap((route) => [route.expectedFinish, route.bestCase?.expectedFinish]).filter(Boolean)
+    path.routes
+      .flatMap((route) => [route.expectedFinish, route.bestCase?.expectedFinish, route.besideThesis?.finishWithout])
+      .filter(Boolean)
   );
   const mentionsOnlyKnown = (value, dates = knownDates) =>
     (String(value).match(COURSE_CODE) ?? []).every((code) => known.has(code)) &&
@@ -206,7 +208,9 @@ const mergeAdvice = (path, fallback, answer) => {
   const safe = (value, alternative, dates) => (mentionsOnlyKnown(value, dates) ? value : alternative);
   const ownDates = (id) => {
     const route = path.routes.find((entry) => entry.id === id);
-    return new Set([route?.expectedFinish, route?.bestCase?.expectedFinish].filter(Boolean));
+    return new Set(
+      [route?.expectedFinish, route?.bestCase?.expectedFinish, route?.besideThesis?.finishWithout].filter(Boolean)
+    );
   };
 
   const routeIds = new Set(path.routes.map((route) => route.id));

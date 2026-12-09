@@ -309,7 +309,8 @@ describe('bachelor thesis semester', () => {
   const path = pathFor({ semester: 5, failed: ['CSEN 301'] });
   const thesisTerm = (route) => route.terms.find((t) => t.isThesis);
   // The thesis shortcut and setback routes change the thesis semester on purpose and are tested below.
-  const plain = (routes) => routes.filter((route) => !route.id.startsWith('thesis'));
+  // The Summer route may also take courses beside the thesis, so it is tested separately.
+  const plain = (routes) => routes.filter((route) => !route.id.startsWith('thesis') && route.id !== 'summer');
 
   it('reserves exactly one full-load Winter or Spring semester, numbered 8 or later, on every route', () => {
     plain(path.routes).forEach((route) => {
@@ -396,6 +397,8 @@ describe('study regulations', () => {
       expect(route.semesterCount + route.summerRoundCount).toBe(route.termCount);
       expect(route.summerRoundCount).toBe(route.terms.filter((t) => t.season === 'Summer').length);
       route.terms.forEach((term) => {
+        // The thesis semester may show a raised limit when courses sit beside it.
+        if (term.isThesis) return;
         if (term.season === 'Summer') expect(term.minimumHours).toBeNull();
         else expect(term.minimumHours).toBe(Math.ceil(0.6 * (term.limit / (route.id === 'balanced' ? 0.8 : 1))));
       });
@@ -1134,5 +1137,55 @@ describe('the thesis abroad', () => {
     expect(path.thesis.abroad.eligible).toBe(false);
     expect(path.thesis.abroad.missing.join(' ')).toMatch(/2\.5/);
     expect(path.insights.join(' ')).not.toMatch(/thesis abroad/);
+  });
+});
+
+describe('courses beside the thesis on the Summer route', () => {
+  const path = pathFor({ semester: 6, electivesTaken: 0 });
+  const summer = path.routes.find((r) => r.id === 'summer');
+  const fastest = path.routes.find((r) => r.id === 'fastest');
+
+  it('may take courses beside the thesis, as optional extra hours that finish it sooner', () => {
+    expect(summer.besideThesis.courses.length).toBeGreaterThan(0);
+    expect(summer.besideThesis.feeLE).toBe(summer.besideThesis.extraHours * 5300);
+    expect(summer.finishIndex).toBeLessThan(fastest.finishIndex);
+  });
+
+  it('says they are optional and when the route finishes without them', () => {
+    expect(summer.besideThesis.finishWithout).toBeTruthy();
+    expect(summer.condition.text).toMatch(/optional/);
+    expect(summer.condition.text).toContain(summer.besideThesis.finishWithout);
+    expect(summer.condition.text).toMatch(/approval as a delayed student/);
+  });
+
+  it('only keeps them when they bring the finish forward', () => {
+    expect(summer.besideThesis).toBeTruthy();
+    const without = pathFor({ semester: 6, electivesTaken: 0, standing: 'Probation', gpa: 3.9 }).routes.find((r) => r.id === 'summer');
+    expect(without.besideThesis).toBeUndefined();
+    expect(summer.finishIndex).toBeLessThan(without.finishIndex);
+    // Whatever the student, a route that has courses beside the thesis finishes sooner than its own plain version.
+    [3, 4, 5, 6, 7].forEach((semester) => {
+      const route = pathFor({ semester, electivesTaken: 0 }).routes.find((r) => r.id === 'summer');
+      if (route.besideThesis) expect(route.besideThesis.finishWithout).not.toBe(route.expectedFinish);
+    });
+  });
+
+  it('adds nothing beside the thesis for a student on probation', () => {
+    const probation = pathFor({ semester: 6, electivesTaken: 0, standing: 'Probation', gpa: 3.9 });
+    probation.routes.forEach((route) =>
+      expect(route.terms.flatMap((t) => t.courses).some((c) => c.besideThesis)).toBe(false)
+    );
+  });
+
+  it('lets Gemini quote the without-them date, but no other unknown date', () => {
+    const fallback = buildFallbackAdvice(path);
+    const answer = {
+      headline: fallback.headline,
+      routes: [{ id: 'summer', summary: `Finishes in ${summer.besideThesis.finishWithout} without them.`, tradeoff: 'Costs extra hours.' }],
+      priorities: [],
+      watchOuts: [],
+    };
+    const merged = mergeAdvice(path, fallback, answer);
+    expect(merged.routes.find((r) => r.id === 'summer').summary).toContain(summer.besideThesis.finishWithout);
   });
 });

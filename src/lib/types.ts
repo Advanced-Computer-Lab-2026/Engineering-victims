@@ -1099,7 +1099,7 @@ export interface AcademicPathRoute {
   gpaDelayed: boolean;
   gpaUnreachable: boolean;
   /** The courses beside the thesis, their extra hours and the fee (LE). */
-  besideThesis?: { courses: string[]; extraHours: number; feeLE: number };
+  besideThesis?: { courses: string[]; extraHours: number; feeLE: number; finishWithout?: string | null };
   /** Courses that start before a failed prerequisite is passed (the exception route). */
   approvalCourses: string[];
   exception?: { retakes: Array<{ id: string; code: string; name: string }>; courses: string[] };
