@@ -686,7 +686,7 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
     assumptions: [
       'Only the courses your major requires are planned; electives are not counted.',
       'Courses you are taking this semester are assumed to be passed.',
-      'Each term is limited by your credit-hour allowance, which is lower on probation.',
+      'Each semester is limited by your credit-hour allowance, which is lower on probation.',
       `Summer has two rounds, each limited to ${summerRoundLimit} credit hours and ${SUMMER_ROUND_MAX_COURSES} courses, and no financial aid or scholarship applies to Summer courses. Only the "Fastest with Summer" route uses them.`,
       'The compulsory internship (at least 6 weeks, in the Summer recess) and the bachelor project are not planned here.',
       ...makeupNote,

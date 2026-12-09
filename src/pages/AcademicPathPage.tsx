@@ -288,7 +288,7 @@ const AcademicPathPage: React.FC = () => {
 
       <div className="mt-3 space-y-1">
         <ExplanationLabel usesGemini={usesGemini} />
-        <p className="text-body text-on-surface">{adviceFor(selected.id)?.summary}</p>
+        <ShortText text={adviceFor(selected.id)?.summary ?? ''} className="text-body text-on-surface" />
         <p className="text-caption text-on-surface-variant">
           <span className="font-medium">Trade-off: </span>
           {adviceFor(selected.id)?.tradeoff}
@@ -482,24 +482,24 @@ const AcademicPathPage: React.FC = () => {
           </Card>
 
           {data.advice.watchOuts.length > 0 && (
-            <div className="mb-5 space-y-2">
-              {(showAllWarnings ? data.advice.watchOuts : data.advice.watchOuts.slice(0, 3)).map((warning) => (
-                <div
-                  key={warning}
-                  className="flex items-start gap-2 rounded-lg border border-warning bg-warning-container px-3 py-2.5 text-body text-on-warning-container"
-                >
-                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                  <p>{warning}</p>
-                </div>
-              ))}
+            <div className="mb-5 rounded-lg border border-warning bg-warning-container px-4 py-3 text-on-warning-container">
+              <p className="flex items-center gap-2 text-body font-semibold">
+                <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+                Things to watch
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-6 text-body">
+                {(showAllWarnings ? data.advice.watchOuts : data.advice.watchOuts.slice(0, 3)).map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
               {data.advice.watchOuts.length > 3 && (
                 <button
                   type="button"
                   aria-expanded={showAllWarnings}
                   onClick={() => setShowAllWarnings((value) => !value)}
-                  className="min-h-11 rounded-md text-caption font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="mt-1 min-h-11 rounded-md text-caption font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  {showAllWarnings ? 'Show fewer warnings' : `Show ${data.advice.watchOuts.length - 3} more`}
+                  {showAllWarnings ? 'Show fewer' : `Show ${data.advice.watchOuts.length - 3} more`}
                 </button>
               )}
             </div>
