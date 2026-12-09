@@ -41,7 +41,7 @@ const ShortText: React.FC<{ text: string; sentences?: number; className?: string
   const shown = expanded || !isLong ? text : parts.slice(0, sentences).join(' ');
   return (
     <div>
-      <p className={className}>{shown}</p>
+      <p className={`mb-0 ${className}`}>{shown}</p>
       {isLong && (
         <button
           type="button"
@@ -286,22 +286,22 @@ const AcademicPathPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="mt-3 space-y-1">
-        <ExplanationLabel usesGemini={usesGemini} />
-        <ShortText text={adviceFor(selected.id)?.summary ?? ''} className="text-body text-on-surface" />
-        <p className="text-caption text-on-surface-variant">
-          <span className="font-medium">Trade-off: </span>
-          {adviceFor(selected.id)?.tradeoff}
-        </p>
-      </div>
+      <div className={`mt-3 grid gap-4 ${selected.condition ? 'lg:grid-cols-2 lg:gap-8' : ''}`}>
+        <div className="space-y-1">
+          <ExplanationLabel usesGemini={usesGemini} />
+          <ShortText text={adviceFor(selected.id)?.summary ?? ''} className="text-body text-on-surface" />
+          <p className="mb-0 text-caption text-on-surface-variant">
+            <span className="font-medium">Trade-off: </span>
+            {adviceFor(selected.id)?.tradeoff}
+          </p>
+        </div>
 
-      {selected.condition && (
-        <div className="mt-3">
+        {selected.condition && (
           <AlertBanner tone="info" title={selected.condition.title}>
             {selected.condition.text}
           </AlertBanner>
-        </div>
-      )}
+        )}
+      </div>
 
       {selected.bestCase && (
         <div className="mt-4">
@@ -318,7 +318,7 @@ const AcademicPathPage: React.FC = () => {
             ]}
           />
           {summerPlan === 'best' && (
-            <p className="mt-2 text-caption text-on-surface-variant">
+            <p className="mb-0 mt-2 text-caption text-on-surface-variant">
               Adds {selected.bestCase.demandCourses.join(', ')} in the other Summer round. The university only opens a
               course there if enough students register for it.
             </p>
@@ -335,7 +335,7 @@ const AcademicPathPage: React.FC = () => {
         </div>
       )}
 
-      <p className="mt-4 text-caption text-on-surface-variant">
+      <p className="mb-0 mt-4 text-caption text-on-surface-variant">
         <span className="font-medium">From your record:</span> the courses, their order and the hours are set by the
         academic rules. The bar shows the hours against your limit, and the thin line marks 60% of a full load. A
         course marked Priority is on your "Take these first" list.
@@ -353,7 +353,7 @@ const AcademicPathPage: React.FC = () => {
               </div>
               <HoursBar hours={term.hours} limit={term.limit} minimum={term.minimumHours} isLow={term.belowMinimum} />
               {term.belowMinimum && (
-                <p className="mt-2">
+                <p className="mb-0 mt-2">
                   <Badge tone="amber" dot>
                     Under 60% of a full load
                   </Badge>
@@ -455,35 +455,37 @@ const AcademicPathPage: React.FC = () => {
       {data && !data.complete && (
         <>
           <Card tone="raised" className="mb-5 p-4">
-            <div className="flex items-start gap-3">
-              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
-              <div className="min-w-0 flex-1 space-y-2">
-                <ExplanationLabel usesGemini={usesGemini} />
-                <ShortText text={data.advice.headline} className="text-body-lg font-medium text-on-surface" />
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+              <div className="flex items-start gap-3">
+                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <ExplanationLabel usesGemini={usesGemini} />
+                  <ShortText text={data.advice.headline} className="text-body-lg font-medium text-on-surface" />
+                </div>
               </div>
-            </div>
 
-            <div className="mt-4 border-t border-outline-variant pt-4">
-              <p className="mb-2 text-caption font-medium text-on-surface-variant">From your record</p>
-              <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {[
-                  ['Remaining courses', String(data.summary.remainingCourses)],
-                  ['Remaining credit hours', String(data.summary.remainingHours)],
-                  ['GPA (lower is better)', data.summary.gpa === null ? 'Not graded yet' : data.summary.gpa.toFixed(2)],
-                  ['Standing', data.summary.academicStanding],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-caption text-on-surface-variant">{label}</dt>
-                    <dd className="text-body font-semibold text-on-surface">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="border-t border-outline-variant pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <p className="mb-2 text-caption font-medium text-on-surface-variant">From your record</p>
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
+                  {[
+                    ['Remaining courses', String(data.summary.remainingCourses)],
+                    ['Remaining credit hours', String(data.summary.remainingHours)],
+                    ['GPA (lower is better)', data.summary.gpa === null ? 'Not graded yet' : data.summary.gpa.toFixed(2)],
+                    ['Standing', data.summary.academicStanding],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-caption text-on-surface-variant">{label}</dt>
+                      <dd className="text-body font-semibold text-on-surface">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
           </Card>
 
           {data.advice.watchOuts.length > 0 && (
             <div className="mb-5 rounded-lg border border-warning bg-warning-container px-4 py-3 text-on-warning-container">
-              <p className="flex items-center gap-2 text-body font-semibold">
+              <p className="mb-0 flex items-center gap-2 text-body font-semibold">
                 <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
                 Things to watch
               </p>
@@ -568,9 +570,9 @@ const AcademicPathPage: React.FC = () => {
                 <span>The order comes from your record. The reasons are:</span>
                 <ExplanationLabel usesGemini={usesGemini} />
               </div>
-              <Card className="divide-y divide-outline-variant">
+              <div className="grid gap-px overflow-hidden rounded-lg border border-outline-variant bg-outline-variant lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
                 {data.priorities.map((priority, index) => (
-                  <div key={priority.id} className="flex items-start gap-3 p-4">
+                  <div key={priority.id} className="flex items-start gap-3 bg-surface-container-low p-4">
                     <span
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-container text-caption font-bold text-on-primary-container"
                       aria-hidden
@@ -578,7 +580,7 @@ const AcademicPathPage: React.FC = () => {
                       {index + 1}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-body font-semibold text-on-surface">
+                      <p className="mb-0 text-body font-semibold text-on-surface">
                         {priority.code} <span className="font-normal text-on-surface-variant">· {priority.name}</span>
                         {priority.isRetake && (
                           <Badge tone="rose" dot className="ml-2">
@@ -586,11 +588,13 @@ const AcademicPathPage: React.FC = () => {
                           </Badge>
                         )}
                       </p>
-                      <p className="mt-1 text-body text-on-surface">{whyFor(priority.code) ?? priority.reasons.join(' ')}</p>
+                      <p className="mb-0 mt-1 text-body text-on-surface">
+                        {whyFor(priority.code) ?? priority.reasons.join(' ')}
+                      </p>
                     </div>
                   </div>
                 ))}
-              </Card>
+              </div>
             </section>
           )}
 
