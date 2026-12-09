@@ -39,6 +39,7 @@ const remainingFrom = (semester, { major = 'Computer Science', failed = [], summ
     name: c.name,
     creditHours: c.creditHours,
     recommendedSemester: c.recommendedSemester,
+    courseType: c.courseType,
     offeringSeasons: summer[c.code] ? [...c.offeringSeasons, 'Summer'] : c.offeringSeasons,
     summerRounds: summer[c.code] ?? [],
     isRetake: failed.includes(c.code),
@@ -84,7 +85,7 @@ describe('routes to graduation', () => {
 
   it('places every remaining course exactly once per route', () => {
     path.routes.forEach((route) => {
-      const codes = route.terms.flatMap((t) => t.courses.map((c) => c.code));
+      const codes = route.terms.flatMap((t) => t.courses.filter((c) => !c.isThesis).map((c) => c.code));
       expect(new Set(codes).size).toBe(codes.length);
       expect(codes.length).toBe(path.summary.remainingCourses);
     });
@@ -105,7 +106,7 @@ describe('routes to graduation', () => {
     const curriculum = path.routes.find((r) => r.id === 'curriculum');
     const recommended = new Map(remainingFrom(5).map((c) => [c.code, c.recommendedSemester]));
     curriculum.terms.forEach((term) =>
-      term.courses.forEach((course) => expect(recommended.get(course.code)).toBeLessThanOrEqual(term.semester))
+      term.courses.filter((course) => !course.isThesis).forEach((course) => expect(recommended.get(course.code)).toBeLessThanOrEqual(term.semester))
     );
   });
 
@@ -302,6 +303,77 @@ describe('summer rounds', () => {
   });
 });
 
+describe('bachelor thesis semester', () => {
+  const path = pathFor({ semester: 5, failed: ['CSEN 301'] });
+  const thesisTerm = (route) => route.terms.find((t) => t.isThesis);
+
+  it('reserves exactly one full-load Winter or Spring semester, numbered 8 or later, on every route', () => {
+    path.routes.forEach((route) => {
+      const terms = route.terms.filter((t) => t.isThesis);
+      expect(terms).toHaveLength(1);
+      expect(terms[0].season).not.toBe('Summer');
+      expect(terms[0].semester).toBeGreaterThanOrEqual(8);
+      expect(terms[0].courses.map((c) => c.code)).toEqual(['Thesis']);
+      expect(terms[0].hours).toBe(terms[0].limit);
+    });
+  });
+
+  it('puts no other course beside the thesis, and does not call it a light semester or the busiest one', () => {
+    path.routes.forEach((route) => {
+      const term = thesisTerm(route);
+      expect(term.courses).toHaveLength(1);
+      expect(term.belowMinimum).toBe(false);
+      expect(route.peakHours).toBeLessThanOrEqual(Math.max(...route.terms.filter((t) => !t.isThesis).map((t) => t.limit)));
+    });
+  });
+
+  it('waits until at most two core courses from semesters 1-6 are still missing, and RPW is done', () => {
+    const remaining = remainingFrom(1);
+    const core = new Set(remaining.filter((c) => COURSES.find((x) => x.code === c.code).courseType === 'Core' && c.code !== 'MNGT 601' && c.recommendedSemester <= 6).map((c) => c.code));
+    const early = pathFor({ semester: 1 });
+    early.routes.forEach((route) => {
+      const thesisAt = route.terms.findIndex((t) => t.isThesis);
+      const doneBefore = new Set(route.terms.slice(0, thesisAt).flatMap((t) => t.courses.map((c) => c.code)));
+      const missing = [...core].filter((code) => !doneBefore.has(code)).length;
+      expect(missing).toBeLessThanOrEqual(2);
+      expect(doneBefore.has('RPW 401')).toBe(true);
+    });
+  });
+
+  it('adds no thesis for a student already in semester 8, who is writing it now', () => {
+    const now = pathFor({ semester: 9 });
+    now.routes.forEach((route) => expect(route.terms.some((t) => t.isThesis)).toBe(false));
+  });
+
+  it('counts the thesis semester in the finish date, even when it is the last thing left', () => {
+    const one = [{
+      id: 'X', code: 'CSEN 999', name: 'Last course', creditHours: 4, recommendedSemester: 5, courseType: 'Core',
+      offeringSeasons: ['Winter', 'Spring'], isRetake: false, prerequisites: [],
+    }];
+    const result = buildAcademicPath({
+      student: { major: 'Computer Science', currentSemester: 4, academicStanding: 'Good Standing' },
+      history: { remaining: one, summary: { gpa: 2, completedHours: 100, currentHours: 0, remainingHours: 4 } },
+      now: NOW,
+    });
+    const fastest = result.routes.find((r) => r.id === 'fastest');
+    const last = fastest.terms[fastest.terms.length - 1];
+    expect(last.isThesis).toBe(true);
+    expect(last.semester).toBeGreaterThanOrEqual(8);
+    expect(fastest.graduationTerm).toBe(last.label);
+  });
+
+  it('does not count the thesis among the courses a route covers or in its hours', () => {
+    const route = path.routes.find((r) => r.id === 'fastest');
+    const courseHours = route.terms.filter((t) => !t.isThesis).reduce((sum, t) => sum + t.hours, 0);
+    expect(route.totalHours).toBe(courseHours);
+  });
+
+  it('says so in the assumptions, and ties the thesis to the 3.70 GPA', () => {
+    expect(path.assumptions.join(' ')).toMatch(/bachelor thesis is planned as one full-load Winter or Spring semester/);
+    expect(pathFor({ semester: 5, gpa: 3.9 }).insights.join(' ')).toMatch(/to graduate and to start the bachelor thesis/);
+  });
+});
+
 describe('study regulations', () => {
   it('flags terms under 60% of the regular load, but never the last term', () => {
     const path = pathFor({ semester: 5 });
@@ -369,7 +441,7 @@ describe('study regulations', () => {
     const path = pathFor({ semester: 3, failed: ['CSEN 301'], summer: { 'CSEN 301': [1] } });
     const summer = path.routes.find((r) => r.id === 'summer');
     expect(summer.condition.text).toMatch(/internship/);
-    expect(path.assumptions.join(' ')).toMatch(/internship.*bachelor project are not planned/);
+    expect(path.assumptions.join(' ')).toMatch(/internship.*are not planned here/);
   });
 
   it('tells a probation student about the two-semester recovery period', () => {
@@ -400,7 +472,7 @@ describe('advisor exception for a failed prerequisite', () => {
     const owed = required.filter((c) => c.recommendedSemester > inProgressSemester || blocked.has(c.code));
     const remaining = owed.map((c) => ({
       id: c.code, code: c.code, name: c.name, creditHours: c.creditHours,
-      recommendedSemester: c.recommendedSemester, offeringSeasons: c.offeringSeasons, summerRounds: [],
+      recommendedSemester: c.recommendedSemester, courseType: c.courseType, offeringSeasons: c.offeringSeasons, summerRounds: [],
       isRetake: c.code === failedCode,
       prerequisites: c.prerequisites.map((code) => ({
         id: code, code, name: code, passed: !owed.some((o) => o.code === code),
@@ -731,7 +803,7 @@ describe('advice layer', () => {
     expect(ai.status).toBe('disabled');
     expect(generate).not.toHaveBeenCalled();
     expect(advice.headline).toMatch(/gets you to/);
-    expect(advice.routes).toHaveLength(4);
+    expect(advice.routes.map((r) => r.id)).toEqual(path.routes.map((r) => r.id));
     expect(advice.priorities[0].code).toBe('CSEN 301');
   });
 
@@ -831,7 +903,7 @@ describe('advice layer', () => {
     answer.routes.push({ id: 'teleport', summary: 'Graduate tomorrow', tradeoff: 'None' });
     answer.priorities.push({ code: 'FAKE 999', why: 'Made up' });
     const { advice } = await adviseOnPath({ path, studentKey: 's2', generate: async () => answer });
-    expect(advice.routes.map((r) => r.id)).toEqual(['fastest', 'balanced', 'curriculum', 'summer']);
+    expect(advice.routes.map((r) => r.id)).toEqual(path.routes.map((r) => r.id));
     expect(advice.priorities.map((p) => p.code)).not.toContain('FAKE 999');
   });
 

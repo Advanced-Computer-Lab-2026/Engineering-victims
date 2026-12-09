@@ -1044,6 +1044,8 @@ export interface AcademicPathCourse {
   summerDemand: boolean;
   /** Placed before a failed prerequisite is passed, so it needs the Advisor's approval. */
   needsApproval: boolean;
+  /** The bachelor thesis, shown as an item of its own semester. */
+  isThesis: boolean;
 }
 
 export interface AcademicPathTerm {
@@ -1057,6 +1059,8 @@ export interface AcademicPathTerm {
   limit: number;
   /** Under 60% of the regular load, so the student would not count as full-time that term. */
   belowMinimum: boolean;
+  /** The bachelor thesis semester: a full load with nothing else in it. */
+  isThesis: boolean;
   /** 60% of the regular allowance (the least that counts as full-time); null for Summer rounds. */
   minimumHours: number | null;
   courses: AcademicPathCourse[];

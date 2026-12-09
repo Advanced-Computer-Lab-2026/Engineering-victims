@@ -356,10 +356,12 @@ const AcademicPathPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-body font-semibold text-on-surface">{term.label}</h3>
                 <span className="text-caption tabular-nums text-on-surface-variant">
-                  {term.hours} / {term.limit} hrs
+                  {term.isThesis ? 'Full load' : `${term.hours} / ${term.limit} hrs`}
                 </span>
               </div>
-              <HoursBar hours={term.hours} limit={term.limit} minimum={term.minimumHours} isLow={term.belowMinimum} />
+              {!term.isThesis && (
+                <HoursBar hours={term.hours} limit={term.limit} minimum={term.minimumHours} isLow={term.belowMinimum} />
+              )}
               {term.belowMinimum && (
                 <p className="mb-0 mt-2">
                   <Badge tone="amber" dot>
@@ -372,6 +374,8 @@ const AcademicPathPage: React.FC = () => {
                   <li
                     key={course.id}
                     className={`flex items-start justify-between gap-2 text-body ${
+                      course.isThesis ? 'rounded-md bg-primary-container px-2 py-2 text-on-primary-container' : ''
+                    } ${
                       priorityRank.has(course.code) ? 'border-l-2 border-primary pl-2' : ''
                     }`}
                   >
@@ -380,6 +384,7 @@ const AcademicPathPage: React.FC = () => {
                       <span className="block truncate text-caption text-on-surface-variant">{course.name}</span>
                     </span>
                     <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      {course.isThesis && <Badge tone="indigo">Winter or Spring only</Badge>}
                       {priorityRank.has(course.code) && (
                         <Badge tone="indigo">Priority {priorityRank.get(course.code)}</Badge>
                       )}
@@ -398,7 +403,9 @@ const AcademicPathPage: React.FC = () => {
                           Needs Advisor approval
                         </Badge>
                       )}
-                      <span className="text-caption tabular-nums text-on-surface-variant">{course.creditHours} hrs</span>
+                      {!course.isThesis && (
+                        <span className="text-caption tabular-nums text-on-surface-variant">{course.creditHours} hrs</span>
+                      )}
                     </span>
                   </li>
                 ))}

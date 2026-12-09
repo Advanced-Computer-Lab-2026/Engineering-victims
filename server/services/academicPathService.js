@@ -56,6 +56,28 @@ const NORMAL_SEMESTERS = 10;
 const MAX_SEMESTERS = Math.floor(NORMAL_SEMESTERS * 1.65);
 const GRADUATION_GPA = 3.7;
 
+/**
+ * Engineering Bachelor Thesis Regulations and the curriculum sheet: the thesis
+ * is a full-load semester, done in a Winter or Spring semester, by default the
+ * 8th, and only once the student is eligible (at most two missing core courses
+ * from the first six semesters, at most two missing humanities, RPW 401 passed).
+ * Courses beside it cost extra hours and need approval, so the baseline plan
+ * puts none next to it. The thesis is not a catalogue course, so nothing in a
+ * student's record says whether it is done: a student already in semester 8 is
+ * taken to be writing it now, and anyone earlier still has it ahead.
+ */
+const THESIS_SEMESTER = 8;
+const THESIS_MAX_MISSING = 2;
+const THESIS_COURSE = {
+  id: '__thesis__',
+  code: 'Thesis',
+  name: 'Bachelor thesis (a full-load semester)',
+  creditHours: 0,
+  isRetake: false,
+  isThesis: true,
+};
+const isHumanity = (course) => course.courseType === 'Huma' || course.code === 'MNGT 601';
+
 const MAKEUP_FEE_LE = 3900;
 const SECOND_MAKEUP_FEE_LE = 7700;
 /** After the first attempt a student may sit a second one only with at most this many failed courses. */
@@ -360,7 +382,7 @@ const comparePriority = (impact) => (a, b) => {
  * recommended semester has been reached. Eligible courses are taken in priority
  * order while they fit the term's credit-hour limit.
  */
-const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurriculum, useSummer }) => {
+const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurriculum, useSummer, blockedTerm = null }) => {
   const byId = new Map(remaining.map((course) => [String(course.id), course]));
   const placedAt = new Map();
   const onDemand = new Set();
@@ -372,6 +394,8 @@ const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurricu
 
   terms.forEach((term, index) => {
     if (placedAt.size === remaining.length) return;
+    // The thesis semester is a full load: no other course goes in it.
+    if (index === blockedTerm) return;
 
     const candidates = ordered;
 
@@ -413,6 +437,50 @@ const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurricu
   return { placedAt, byTerm, hours, onDemand };
 };
 
+/**
+ * Whether the thesis can start in term `index`, given how the other courses
+ * were packed: RPW 401 done before it, and at most two core courses (semesters
+ * 1-6) and two humanities (semesters 1-7) still missing at that point.
+ */
+const thesisEligible = (packed, remaining, index) => {
+  const doneBefore = (course) => packed.placedAt.has(String(course.id)) && packed.placedAt.get(String(course.id)) < index;
+  const missing = (predicate) => remaining.filter((course) => predicate(course) && !doneBefore(course)).length;
+  const rpwOwed = remaining.some((course) => course.code === 'RPW 401' && !doneBefore(course));
+  return (
+    !rpwOwed &&
+    missing((course) => course.courseType === 'Core' && !isHumanity(course) && course.recommendedSemester <= 6) <=
+      THESIS_MAX_MISSING &&
+    missing((course) => isHumanity(course) && course.recommendedSemester <= 7) <= THESIS_MAX_MISSING
+  );
+};
+
+/**
+ * Packs the courses and reserves the thesis semester: of the Winter or Spring
+ * semesters numbered 8 or later in which the student is eligible, the one that
+ * lets them finish earliest (the earliest of those on a tie). A student already
+ * in semester 8 is writing it now, so nothing is reserved.
+ */
+const packWithThesis = (args) => {
+  const { terms, semesters, remaining, currentSemester } = args;
+  if (!(Number.isInteger(currentSemester) && currentSemester < THESIS_SEMESTER)) {
+    return { ...packRoute(args), thesisIndex: null };
+  }
+
+  let best = null;
+  terms.forEach((term, index) => {
+    if (term.season === 'Summer' || semesters[index] < THESIS_SEMESTER) return;
+    const packed = packRoute({ ...args, blockedTerm: index });
+    if (!thesisEligible(packed, remaining, index)) return;
+    if (packed.placedAt.size < remaining.length) return; // some course could not be placed
+    const lastCourse = packed.byTerm.reduce((last, courses, i) => (courses.length ? i : last), -1);
+    const finish = Math.max(lastCourse, index);
+    if (!best || finish < best.finish) best = { ...packed, thesisIndex: index, finish };
+  });
+
+  // Never eligible within the horizon: show the plan without a thesis rather than invent one.
+  return best ?? { ...packRoute(args), thesisIndex: null };
+};
+
 const courseView = (course, impact, onDemand = new Set(), approval = new Set()) => ({
   id: String(course.id),
   code: course.code,
@@ -424,6 +492,7 @@ const courseView = (course, impact, onDemand = new Set(), approval = new Set()) 
   summerDemand: onDemand.has(String(course.id)),
   // Placed before a failed prerequisite is passed: needs the Advisor's approval.
   needsApproval: approval.has(String(course.id)),
+  isThesis: Boolean(course.isThesis),
 });
 
 /** One route: its non-empty terms, the finish estimate and a rule self-check. */
@@ -432,7 +501,7 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
   const limits = allowances.map((limit, index) =>
     terms[index].season === 'Summer' ? limit : Math.max(1, Math.floor(limit * definition.loadFactor))
   );
-  const { placedAt, byTerm, hours, onDemand } = packRoute({
+  const { placedAt, byTerm, hours, onDemand, thesisIndex } = packWithThesis({
     remaining,
     terms,
     limits,
@@ -440,7 +509,9 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     impact,
     followsCurriculum: definition.followsCurriculum,
     useSummer: definition.useSummer || false,
+    currentSemester,
   });
+  if (thesisIndex !== null) byTerm[thesisIndex] = [THESIS_COURSE];
 
   const needsApproval = new Set();
   if (definition.waive) {
@@ -479,12 +550,18 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
       label: termName(term),
       round: term.round ?? null,
       semester: semesters[index],
-      hours: hours[index],
+      // The thesis semester is a full load, whatever the other courses add up to.
+      hours: index === thesisIndex ? limits[index] : hours[index],
       limit: limits[index],
+      isThesis: index === thesisIndex,
       // Under 60% of the regular load (the last term is excused: it is simply what is left).
       // 60% of the regular allowance: the least that counts as a full-time load (not for Summer rounds).
       minimumHours: term.season === 'Summer' ? null : Math.ceil(MIN_LOAD_SHARE * allowances[index]),
-      belowMinimum: term.season !== 'Summer' && index !== lastIndex && hours[index] < MIN_LOAD_SHARE * allowances[index],
+      belowMinimum:
+        term.season !== 'Summer' &&
+        index !== lastIndex &&
+        index !== thesisIndex &&
+        hours[index] < MIN_LOAD_SHARE * allowances[index],
       courses: byTerm[index].map((course) => courseView(course, impact, onDemand, needsApproval)),
     }))
     .filter((term) => term.courses.length > 0);
@@ -516,6 +593,7 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     condition: null,
     approvalCourses: routeTerms.flatMap((term) => term.courses.filter((course) => course.needsApproval).map((course) => course.code)),
     demandCourses: routeTerms.flatMap((term) => term.courses.filter((course) => course.summerDemand).map((course) => course.code)),
+    hasThesis: thesisIndex !== null,
     unplaced: unplaced.map((course) => ({ id: String(course.id), code: course.code, name: course.name })),
     rulesCheck: { passed: validation.errors.length === 0, errors: validation.errors },
   };
@@ -790,7 +868,7 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
   }
   if (history.summary.gpa != null && history.summary.gpa > GRADUATION_GPA) {
     insights.push(
-      `Your cumulative GPA is ${history.summary.gpa.toFixed(2)}. A cumulative GPA of ${GRADUATION_GPA.toFixed(2)} (D+) or better is required to graduate, so raising it matters as much as finishing sooner.`
+      `Your cumulative GPA is ${history.summary.gpa.toFixed(2)}. A cumulative GPA of ${GRADUATION_GPA.toFixed(2)} (D+) or better is required to graduate and to start the bachelor thesis, so raising it matters as much as finishing sooner.`
     );
   }
 
@@ -826,7 +904,8 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
       'Courses you are taking this semester are assumed to be passed.',
       'Each semester is limited by your credit-hour allowance, which is lower on probation.',
       `Summer has two rounds, each limited to ${summerRoundLimit} credit hours and ${SUMMER_ROUND_MAX_COURSES} courses, and no financial aid or scholarship applies to Summer courses. Only the "Fastest with Summer" route uses them.`,
-      'The compulsory internship (at least 6 weeks, in the Summer recess) and the bachelor project are not planned here.',
+      'The bachelor thesis is planned as one full-load Winter or Spring semester, from semester 8, once you are eligible. Courses beside it would cost extra hours and are not planned. A student already in semester 8 is taken to be writing it now.',
+      'Electives, the seminar and the compulsory internship (at least 6 weeks, in the Summer recess) are not planned here.',
       ...makeupNote,
       'Dates are estimates. Real offerings and seat availability can still move them.',
     ],
