@@ -24,6 +24,7 @@ const toCourseResponse = (course) => ({
   recommendedSemester: course.recommendedSemester,
   recommendedSemesterByMajor: course.recommendedSemesterByMajor ?? [],
   offeringSeasons: course.offeringSeasons ?? [],
+  summerRounds: course.summerRounds ?? [],
   prerequisites: (course.prerequisites ?? []).map((prerequisite) => ({
     id: String(prerequisite._id),
     code: prerequisite.code,
