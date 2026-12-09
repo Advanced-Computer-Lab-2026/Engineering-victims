@@ -9,12 +9,11 @@ import FilterTabs from '../components/FilterTabs';
 import EmptyState from '../components/ui/EmptyState';
 import { ApiError } from '../lib/api';
 import { fetchMyAcademicPath } from '../lib/academicPathService';
+import { gapToFastest, plural } from '../lib/academicPathDisplay';
 import type { AcademicPathResponse, AcademicPathRoute } from '../lib/types';
 
 /** How many semesters a plan shows before "Show all". */
 const VISIBLE_TERMS = 3;
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** "6 semesters + 2 Summer rounds": a Summer round is not a semester, so they are counted apart. */
 const spanText = (route: { semesterCount: number; summerRoundCount: number }) =>
@@ -122,6 +121,8 @@ interface RouteCardProps {
   route: AcademicPathRoute;
   isSelected: boolean;
   isRecommended: boolean;
+  /** The Fastest route's finish, for the gap line. Null on the Fastest card itself. */
+  fastestFinish: string | null;
   onSelect: () => void;
 }
 
@@ -130,7 +131,7 @@ interface RouteCardProps {
  * in effort. A route that depends on something outside the student's control
  * shows its own date as "likely" and, when there is one, a best case.
  */
-const RouteCard: React.FC<RouteCardProps> = ({ route, isSelected, isRecommended, onSelect }) => (
+const RouteCard: React.FC<RouteCardProps> = ({ route, isSelected, isRecommended, fastestFinish, onSelect }) => (
   <button
     type="button"
     aria-pressed={isSelected}
@@ -157,6 +158,9 @@ const RouteCard: React.FC<RouteCardProps> = ({ route, isSelected, isRecommended,
 
     <span className="mt-3 block text-caption opacity-80">{route.bestCase ? 'Likely finish' : 'Finish'}</span>
     <span className="block text-h3 font-bold tabular-nums">{route.expectedFinish ?? 'Not reachable'}</span>
+    {fastestFinish && gapToFastest(route.expectedFinish, fastestFinish) && (
+      <span className="mt-1 block text-caption font-medium">{gapToFastest(route.expectedFinish, fastestFinish)}</span>
+    )}
     {route.bestCase && (
       <span className="mt-1 block text-caption">
         Best case: <span className="font-semibold tabular-nums">{route.bestCase.expectedFinish}</span>
@@ -252,6 +256,10 @@ const AcademicPathPage: React.FC = () => {
   }
 
   const usesGemini = data?.ai.status === 'ok' || data?.ai.status === 'cached';
+  const fastestFinish = data?.routes.find((route) => route.id === 'fastest')?.expectedFinish ?? null;
+  const calculatedAt = data
+    ? new Date(data.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : '';
 
   /** The open route's plan. It is placed right under the group of cards the route belongs to. */
   const shownPlan = selected ? (summerPlan === 'best' && selected.bestCase ? selected.bestCase : selected) : null;
@@ -420,15 +428,21 @@ const AcademicPathPage: React.FC = () => {
         description="Compare routes to graduation, see which courses to take first and when you could finish."
         meta={
           data && !data.complete ? (
-            <CustomButton
-              variant="secondary"
-              size="sm"
-              icon={<RefreshCw className="h-4 w-4" aria-hidden />}
-              isLoading={isRefreshing}
-              onClick={() => void load(true)}
-            >
-              {data.ai.status === 'disabled' ? 'Recalculate' : 'Ask again'}
-            </CustomButton>
+            <div className="flex flex-col items-start gap-1 sm:items-end">
+              <CustomButton
+                variant="secondary"
+                size="sm"
+                icon={<RefreshCw className="h-4 w-4" aria-hidden />}
+                isLoading={isRefreshing}
+                onClick={() => void load(true)}
+              >
+                {data.ai.status === 'disabled' ? 'Recalculate' : 'Rewrite explanation'}
+              </CustomButton>
+              <p className="mb-0 text-caption text-on-surface-variant">
+                Calculated {calculatedAt}
+                {data.ai.status === 'disabled' ? '' : ' · same dates, new wording'}
+              </p>
+            </div>
           ) : undefined
         }
       />
@@ -523,6 +537,7 @@ const AcademicPathPage: React.FC = () => {
                     route={route}
                     isSelected={route.id === selectedId}
                     isRecommended={route.id === data.recommendedRouteId}
+                    fastestFinish={route.id === 'fastest' ? null : fastestFinish}
                     onSelect={() => choose(route.id)}
                   />
                 ))}
@@ -552,6 +567,7 @@ const AcademicPathPage: React.FC = () => {
                       route={route}
                       isSelected={route.id === selectedId}
                       isRecommended={false}
+                      fastestFinish={fastestFinish}
                       onSelect={() => choose(route.id)}
                     />
                   ))}
@@ -598,18 +614,25 @@ const AcademicPathPage: React.FC = () => {
             </section>
           )}
 
-          <section aria-labelledby="assumptions-heading" className="mb-4">
-            <h2 id="assumptions-heading" className="mb-2 text-body font-semibold text-on-surface">
-              How these dates are worked out
-            </h2>
-            <ul className="list-disc space-y-1 pl-5 text-caption text-on-surface-variant">
-              {data.assumptions.map((assumption) => (
-                <li key={assumption}>{assumption}</li>
-              ))}
-              <li>
-                This is guidance, not an approved plan. Your Advisor and the Coordinator decide your graduation plan.
-              </li>
-            </ul>
+          <section aria-label="How these dates are worked out" className="mb-4">
+            <details className="group rounded-lg border border-outline-variant bg-surface-container-low px-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md py-2 text-body font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                How these dates are worked out
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  aria-hidden
+                />
+              </summary>
+              <ul className="list-disc space-y-1 pb-3 pl-5 text-caption text-on-surface-variant">
+                {data.assumptions.map((assumption) => (
+                  <li key={assumption}>{assumption}</li>
+                ))}
+                <li>
+                  This is guidance, not an approved plan. Your Advisor and the Coordinator decide your graduation
+                  plan.
+                </li>
+              </ul>
+            </details>
           </section>
         </>
       )}

@@ -963,14 +963,14 @@ npm --prefix server test -- walletView  # one suite
 
 ### Client logic tests — node:test
 
-The client has four suites for logic that does not need a DOM, run with Node's
+The client has five suites for logic that does not need a DOM, run with Node's
 built-in runner:
 
 ```bash
 npm test
 ```
 
-`src/lib/notificationLinks.test.mjs`, `scheduleHistoryQuery.test.mjs`,
+`src/lib/academicPathDisplay.test.mjs`, `notificationLinks.test.mjs`, `scheduleHistoryQuery.test.mjs`,
 `sessionStore.test.mjs` and `slotChangeDecisionFlow.test.mjs`.
 
 ## Contribute
