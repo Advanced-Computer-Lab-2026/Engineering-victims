@@ -36,7 +36,9 @@ exports.status = handle(async (req, res) => {
     lastSyncedAt: connection?.lastSyncedAt || null, timezone: timezone(),
   });
 });
-exports.connect = handle(async (req, res) => {
+// Google returns the user to `page`. The schedule page connects a student's
+// calendar; the meetings page connects a staff account that creates Meet links.
+const oauth = ({ page, connected }) => ({ connect: handle(async (req, res) => {
   if (req.body?.provider && req.body.provider !== 'google') throw google.fail('Only Google Calendar is supported.', 400);
   google.config();
   if (await Connection.exists({ user: req.user.userId })) throw google.fail('Disconnect your current calendar before connecting another provider.', 409);
@@ -45,9 +47,9 @@ exports.connect = handle(async (req, res) => {
   await OAuthState.deleteMany({ user: req.user.userId });
   await OAuthState.create({ user: req.user.userId, stateHash: google.hash(state),
     verifier: google.encrypt(verifier), expiresAt: new Date(Date.now() + 10 * 60000) });
-  res.json({ url: google.authorizationUrl(state, verifier), state });
-});
-exports.complete = handle(async (req, res) => {
+  res.json({ url: google.authorizationUrl(state, verifier, google.redirectFor(page)), state });
+}),
+complete: handle(async (req, res) => {
   if (req.body?.provider && req.body.provider !== 'google') throw google.fail('Only Google Calendar is supported.', 400);
   google.config();
   const { state, code } = req.body;
@@ -57,7 +59,7 @@ exports.complete = handle(async (req, res) => {
   const pending = await OAuthState.findOneAndDelete({ user: req.user.userId,
     stateHash: google.hash(state), expiresAt: { $gt: new Date() } }).select('+verifier');
   if (!pending) throw google.fail('Calendar authorization expired or was already used. Connect again.', 400);
-  const identity = await google.exchangeCode(code, google.decrypt(pending.verifier));
+  const identity = await google.exchangeCode(code, google.decrypt(pending.verifier), google.redirectFor(page));
   try {
     await Connection.create({ user: req.user.userId, googleSubject: identity.subject,
       googleEmail: identity.email, refreshToken: google.encrypt(identity.refreshToken) });
@@ -65,8 +67,12 @@ exports.complete = handle(async (req, res) => {
     if (error.code === 11000) throw google.fail('A calendar is already connected. Refresh this page.', 409);
     throw error;
   }
-  res.json({ message: 'Google Calendar connected. Select Sync to export your processed schedule.' });
-});
+  res.json({ message: connected });
+}) });
+const scheduleOAuth = oauth({ page: '/schedule', connected: 'Google Calendar connected. Select Sync to export your processed schedule.' });
+exports.connect = scheduleOAuth.connect;
+exports.complete = scheduleOAuth.complete;
+exports.meetingsOAuth = oauth({ page: '/meetings', connected: 'Google connected. You can now create Google Meet links.' });
 exports.sync = handle(async (req, res) => {
   const connection = await Connection.findOne({ user: req.user.userId }).select('_id').lean();
   if (!connection) throw google.fail('Connect a calendar before synchronizing.', 409);

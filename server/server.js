@@ -79,6 +79,7 @@ app.use("/api/exit-exam-requests", exitExamRequestRoutes);
 app.use("/api/mandatory-removal-requests", mandatoryRemovalRoutes);
 app.use("/api/advising-schedules", advisingScheduleDraftRoutes);
 app.use("/api/calendar", calendarRoutes);
+app.use("/api/meetings", require("./routes/meetingRoutes"));
 app.use("/api/semester-standings", semesterStandingRoutes);
 app.use("/api/extra-hours", extraHoursRoutes);
 app.use("/api/billing", require("./routes/installmentBillingRoutes"));

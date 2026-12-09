@@ -14,6 +14,7 @@ import {
   ScrollText,
   ShieldAlert,
   UserRound,
+  Video,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { formatDate, formatRelative, pendingRequestFor } from '../lib/studentsService';
@@ -259,6 +260,16 @@ const StudentDetailPage: React.FC = () => {
                   icon={<GraduationCap className="h-4 w-4" aria-hidden />}
                 >
                   Graduation plan
+                </CustomButton>
+              )}
+              {canViewHistory && (
+                <CustomButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => navigate(`/meetings?student=${student.id}`)}
+                  icon={<Video className="h-4 w-4" aria-hidden />}
+                >
+                  Schedule meeting
                 </CustomButton>
               )}
             </div>

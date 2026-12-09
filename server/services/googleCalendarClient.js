@@ -23,6 +23,9 @@ function config() {
   return { clientId, clientSecret, redirectUri, key };
 }
 const isConfigured = () => { try { config(); return true; } catch { return false; } };
+// The same OAuth client can return to another page of this app, e.g. /meetings.
+// Each such page must also be an authorized redirect URI in Google Cloud.
+const redirectFor = (pathname) => Object.assign(new URL(config().redirectUri), { pathname }).toString();
 const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
 function encrypt(value) {
   const iv = crypto.randomBytes(12);
@@ -55,21 +58,21 @@ const tokenRequest = (params) => request(TOKEN_URL, {
   method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   body: new URLSearchParams(params).toString(),
 });
-function authorizationUrl(state, verifier) {
+function authorizationUrl(state, verifier, redirectUri = config().redirectUri) {
   const cfg = config();
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.search = new URLSearchParams({
-    client_id: cfg.clientId, redirect_uri: cfg.redirectUri, response_type: 'code',
+    client_id: cfg.clientId, redirect_uri: redirectUri, response_type: 'code',
     scope: `openid email ${SCOPE}`, access_type: 'offline', prompt: 'consent',
     state, code_challenge_method: 'S256',
     code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
   }).toString();
   return url.toString();
 }
-async function exchangeCode(code, verifier) {
+async function exchangeCode(code, verifier, redirectUri = config().redirectUri) {
   const cfg = config();
   const tokens = await tokenRequest({ client_id: cfg.clientId, client_secret: cfg.clientSecret,
-    redirect_uri: cfg.redirectUri, grant_type: 'authorization_code', code, code_verifier: verifier });
+    redirect_uri: redirectUri, grant_type: 'authorization_code', code, code_verifier: verifier });
   if (!tokens.access_token) throw fail('Google did not return an access token. Connect again.', 400);
   const grantedScopes = new Set(String(tokens.scope || '').split(/\s+/));
   // Google can return an already granted broader calendar scope. Accept that
@@ -95,7 +98,7 @@ async function accessToken(refreshToken) {
   if (!tokens.access_token) throw fail('Reconnect your Google Calendar account.', 409);
   return tokens.access_token;
 }
-const eventRequest = (token, method, id = '', body) => request(`${EVENTS_URL}${id ? `/${encodeURIComponent(id)}` : ''}`, {
+const eventRequest = (token, method, id = '', body, query = '') => request(`${EVENTS_URL}${id ? `/${encodeURIComponent(id)}` : ''}${query}`, {
   method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   ...(body ? { body: JSON.stringify(body) } : {}),
 });
@@ -105,4 +108,4 @@ async function revoke(refreshToken) {
     body: new URLSearchParams({ token: refreshToken }).toString(),
   });
 }
-module.exports = { config, isConfigured, hash, encrypt, decrypt, authorizationUrl, exchangeCode, accessToken, eventRequest, revoke, fail };
+module.exports = { config, isConfigured, redirectFor, hash, encrypt, decrypt, authorizationUrl, exchangeCode, accessToken, eventRequest, revoke, fail };
