@@ -106,7 +106,7 @@ are known:
 | Hosting | The project runs locally (Vite + Express). There is no CI pipeline and no deployment target, so `npm run build` produces a static bundle with no server configured. |
 | Data | Everything is demo data. The seeded students, grades, standings, payments and requests are fictional and are rebuilt by the seed scripts. |
 | API tests | No Postman collection is committed; the checked-in suite is Jest in `server/__tests__`. |
-| AI Academic Path | The routes and dates come from the academic rules, but they are estimates: real offerings and seat availability can move them. The bachelor thesis is planned as one full-load Winter or Spring semester (a student already in semester 8 is taken to be writing it now), but courses beside it, electives, the seminar and the compulsory internship are not planned. Summer rounds follow an assumed pattern (Round 1 usually runs the Winter courses, Round 2 the Spring ones; any other round only opens if enough students register), so Summer and makeup routes are shown as "if" routes and never recommended. The makeup fees come from the 2025/2026 price policy, which differs from the older makeup regulations (free attempts, LE 1,000 / 2,000); makeups for courses failed in Summer are not modelled. The Gemini explanations need `GEMINI_API_KEY`; without a key, or when the free tier answers 429 / 503, the page shows the computed explanation instead. |
+| AI Academic Path | The routes and dates come from the academic rules, but they are estimates: real offerings and seat availability can move them. The bachelor thesis is planned as one full-load Winter or Spring semester (a student already in semester 8 is taken to be writing it now), and it waits until a projected GPA of 3.70 is reached, assuming a B in every course still to come. Electives and the seminar are placeholders from the curriculum sheet (the catalogue lists none), and the compulsory internship is not planned. Summer rounds follow an assumed pattern (Round 1 usually runs the Winter courses, Round 2 the Spring ones; any other round only opens if enough students register), so Summer and makeup routes are shown as "if" routes and never recommended. The makeup fees come from the 2025/2026 price policy, which differs from the older makeup regulations (free attempts, LE 1,000 / 2,000); makeups for courses failed in Summer are not modelled. The Gemini explanations need `GEMINI_API_KEY`; without a key, or when the free tier answers 429 / 503, the page shows the computed explanation instead. |
 | Fixed scope | The app targets one university's structure (GUC majors, semesters, grading). Multi-faculty or multi-tenant use is not implemented. |
 
 ---
@@ -259,8 +259,17 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
   failed course may be repeated at most 2 more times) and the Summer internship
 - The **bachelor thesis** is placed as a full-load Winter or Spring semester
   (semester 8 or later, once the student is eligible: at most two missing core
-  courses and two missing humanities, RPW 401 passed), in whichever eligible
-  semester lets the student finish earliest
+  courses and two missing humanities, RPW 401 passed, and a cumulative GPA of
+  3.70 or better), in whichever eligible semester lets the student finish
+  earliest. Because a future GPA cannot be known, every course still to come is
+  assumed to earn a B, and the thesis waits if that is not enough
+- **Four electives and the seminar** (from the curriculum sheet) are planned as
+  placeholders the student chooses later; electives already taken are subtracted
+- Two **thesis routes** for students close to it: **courses beside the thesis**
+  (at most 2 core plus a German or humanity course, charged as extra hours, not
+  on probation) and **"If the thesis is repeated"**, a setback that shows what a
+  failed thesis would cost. A student who meets the conditions is also told they
+  may write the thesis abroad (GPA 2.5 or better, German level 4)
 - An **Advisor exception** route, for a failed prerequisite: with a passing
   coursework mark (at least D) the courses that wait on it may start before it
   is passed

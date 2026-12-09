@@ -56,3 +56,12 @@ The first layout put every route in one grid. With Summer and makeup routes adde
 - Cards say "Finish" (or "Likely finish" with a "Best case" line) and "busiest term N credit hours", instead of "up to N credit hours a term".
 - Condition badges are short ("Depends on Summer", "If you pass makeup") and wrap inside the card rather than running past its edge. The full explanation stays in the notice on the open route.
 
+### Update: thesis, electives and the seminar (2026-12-09)
+
+Three more things from the Bachelor Thesis Regulations and the MET bylaws now shape the routes:
+
+1. **Electives and the seminar** (four electives and a 2-hour Seminar the catalogue does not list) are planned as placeholders marked "You choose".
+2. **The 3.70 GPA rule** can move the thesis later. The plan assumes a B (2.0) in every course still to come, because a future GPA cannot be known. This is an assumption, stated on the page.
+3. **Two conditional routes**: courses beside the thesis (an upside, in "If things go your way") and a repeated thesis (a setback). The repeated thesis has its own section, "If something goes wrong", so a downside never sits among the upsides. Both are never recommended.
+
+The thesis abroad only adds a note, because it does not change the semester.
