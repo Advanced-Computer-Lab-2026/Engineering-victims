@@ -356,7 +356,11 @@ const AcademicPathPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-body font-semibold text-on-surface">{term.label}</h3>
                 <span className="text-caption tabular-nums text-on-surface-variant">
-                  {term.isThesis ? 'Full load' : `${term.hours} / ${term.limit} hrs`}
+                  {term.isThesis
+                    ? term.courses.some((course) => course.besideThesis)
+                      ? `Full load + ${term.courses.filter((course) => course.besideThesis).reduce((sum, course) => sum + course.creditHours, 0)} extra hrs`
+                      : 'Full load'
+                    : `${term.hours} / ${term.limit} hrs`}
                 </span>
               </div>
               {!term.isThesis && (
@@ -396,6 +400,12 @@ const AcademicPathPage: React.FC = () => {
                       {course.summerDemand && (
                         <Badge tone="amber" dot>
                           Needs enough registrations
+                        </Badge>
+                      )}
+                      {course.isPlaceholder && <Badge tone="neutral">You choose</Badge>}
+                      {course.besideThesis && (
+                        <Badge tone="amber" dot>
+                          Extra hours
                         </Badge>
                       )}
                       {course.needsApproval && (
@@ -557,7 +567,7 @@ const AcademicPathPage: React.FC = () => {
             {selected && !selected.conditional && detail}
           </section>
 
-          {data.routes.some((route) => route.conditional) && (
+          {data.routes.some((route) => route.conditional && route.id !== 'thesisRepeat') && (
             <section aria-labelledby="if-heading" className="mb-6">
               <h2 id="if-heading" className="text-body-lg font-semibold text-on-surface">
                 If things go your way
@@ -572,7 +582,7 @@ const AcademicPathPage: React.FC = () => {
                 aria-label="Choose a route that depends on something outside your control"
               >
                 {data.routes
-                  .filter((route) => route.conditional)
+                  .filter((route) => route.conditional && route.id !== 'thesisRepeat')
                   .map((route) => (
                     <RouteCard
                       key={route.id}
@@ -584,7 +594,33 @@ const AcademicPathPage: React.FC = () => {
                     />
                   ))}
               </div>
-              {selected?.conditional && detail}
+              {selected?.conditional && selected.id !== 'thesisRepeat' && detail}
+            </section>
+          )}
+
+          {data.routes.some((route) => route.id === 'thesisRepeat') && (
+            <section aria-labelledby="setback-heading" className="mb-6">
+              <h2 id="setback-heading" className="text-body-lg font-semibold text-on-surface">
+                If something goes wrong
+              </h2>
+              <p className="mb-3 mt-1 text-caption text-on-surface-variant">
+                A setback, not a plan: what a failed bachelor thesis would cost, so you know what is at stake.
+              </p>
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" role="group" aria-label="See what a repeated thesis would cost">
+                {data.routes
+                  .filter((route) => route.id === 'thesisRepeat')
+                  .map((route) => (
+                    <RouteCard
+                      key={route.id}
+                      route={route}
+                      isSelected={route.id === selectedId}
+                      isRecommended={false}
+                      fastestFinish={fastestFinish}
+                      onSelect={() => choose(route.id)}
+                    />
+                  ))}
+              </div>
+              {selected?.id === 'thesisRepeat' && detail}
             </section>
           )}
 

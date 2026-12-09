@@ -1046,6 +1046,10 @@ export interface AcademicPathCourse {
   needsApproval: boolean;
   /** The bachelor thesis, shown as an item of its own semester. */
   isThesis: boolean;
+  /** An elective or the seminar: the student picks it later, so it is not a named course. */
+  isPlaceholder: boolean;
+  /** A course taken beside the thesis, charged as extra hours. */
+  besideThesis: boolean;
 }
 
 export interface AcademicPathTerm {
@@ -1067,18 +1071,35 @@ export interface AcademicPathTerm {
 }
 
 export interface AcademicPathRoute {
-  id: 'fastest' | 'balanced' | 'curriculum' | 'summer' | 'makeup' | 'makeup2' | 'exception';
+  id:
+    | 'fastest'
+    | 'balanced'
+    | 'curriculum'
+    | 'summer'
+    | 'makeup'
+    | 'makeup2'
+    | 'exception'
+    | 'thesisAlongside'
+    | 'thesisRepeat';
   label: string;
   description: string;
   /** True when the route only works if something outside the student's control happens. */
   conditional: boolean;
   /** What the route depends on, in words the student can read. Null for the guaranteed routes. */
-  condition: { kind: 'summer' | 'makeup' | 'exception'; badge: string; title: string; text: string; short: string } | null;
+  condition: { kind: 'summer' | 'makeup' | 'exception' | 'thesis' | 'thesisRepeat'; badge: string; title: string; text: string; short: string } | null;
   /** The failed courses a makeup exam would clear, and what the exams cost (LE). */
   makeupCourses?: Array<{ id: string; code: string; name: string }>;
   makeupFeeLE?: number;
   /** Courses placed in a Summer round that only opens them if enough students register. */
   demandCourses: string[];
+  /** The thesis semester, the GPA the plan expects at its start, and whether the 3.70 rule moved it. */
+  hasThesis: boolean;
+  thesisTerm: string | null;
+  thesisGpa: number | null;
+  gpaDelayed: boolean;
+  gpaUnreachable: boolean;
+  /** The courses beside the thesis, their extra hours and the fee (LE). */
+  besideThesis?: { courses: string[]; extraHours: number; feeLE: number };
   /** Courses that start before a failed prerequisite is passed (the exception route). */
   approvalCourses: string[];
   exception?: { retakes: Array<{ id: string; code: string; name: string }>; courses: string[] };
@@ -1152,6 +1173,8 @@ export interface AcademicPathResponse {
     isProbation: boolean;
   };
   routes: AcademicPathRoute[];
+  /** Present when a thesis is planned: its semester and whether the student qualifies to write it abroad. */
+  thesis: { term: string; abroad: { eligible: boolean; missing: string[] } } | null;
   /** Failed courses with one repeat left, or none, under the repeat limit. */
   repeatLimits: Array<{ id: string; code: string; name: string; failedAttempts: number; repeatsLeft: number }>;
   priorities: AcademicPathPriority[];
