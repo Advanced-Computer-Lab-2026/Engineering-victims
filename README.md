@@ -106,7 +106,7 @@ are known:
 | Hosting | The project runs locally (Vite + Express). There is no CI pipeline and no deployment target, so `npm run build` produces a static bundle with no server configured. |
 | Data | Everything is demo data. The seeded students, grades, standings, payments and requests are fictional and are rebuilt by the seed scripts. |
 | API tests | No Postman collection is committed; the checked-in suite is Jest in `server/__tests__`. |
-| AI Academic Path | The routes and dates come from the academic rules, but they are estimates: real offerings and seat availability can move them. Electives, the compulsory internship and the bachelor project are not planned. Summer rounds follow an assumed pattern (Round 1 usually runs the Winter courses, Round 2 the Spring ones; any other round only opens if enough students register), so Summer and makeup routes are shown as "if" routes and never recommended. The makeup fees come from the 2025/2026 price policy, which differs from the older makeup regulations (free attempts, LE 1,000 / 2,000); makeups for courses failed in Summer are not modelled. The Gemini explanations need `GEMINI_API_KEY`; without a key, or when the free tier answers 429 / 503, the page shows the computed explanation instead. |
+| AI Academic Path | The routes and dates come from the academic rules, but they are estimates: real offerings and seat availability can move them. The bachelor thesis is planned as one full-load Winter or Spring semester (a student already in semester 8 is taken to be writing it now), but courses beside it, electives, the seminar and the compulsory internship are not planned. Summer rounds follow an assumed pattern (Round 1 usually runs the Winter courses, Round 2 the Spring ones; any other round only opens if enough students register), so Summer and makeup routes are shown as "if" routes and never recommended. The makeup fees come from the 2025/2026 price policy, which differs from the older makeup regulations (free attempts, LE 1,000 / 2,000); makeups for courses failed in Summer are not modelled. The Gemini explanations need `GEMINI_API_KEY`; without a key, or when the free tier answers 429 / 503, the page shows the computed explanation instead. |
 | Fixed scope | The app targets one university's structure (GUC majors, semesters, grading). Multi-faculty or multi-tenant use is not implemented. |
 
 ---
@@ -255,8 +255,15 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
 - **"Take these first"**: the retake, the gateway courses and the Winter-only
   or Spring-only courses that cost a year if missed, each with its reason
 - Warnings from the study regulations: 60% minimum load, the 65% duration
-  extension, the 3.70 graduation GPA, probation recovery and the Summer
-  internship
+  extension, the 3.70 graduation GPA, probation recovery, the repeat limit (a
+  failed course may be repeated at most 2 more times) and the Summer internship
+- The **bachelor thesis** is placed as a full-load Winter or Spring semester
+  (semester 8 or later, once the student is eligible: at most two missing core
+  courses and two missing humanities, RPW 401 passed), in whichever eligible
+  semester lets the student finish earliest
+- An **Advisor exception** route, for a failed prerequisite: with a passing
+  coursework mark (at least D) the courses that wait on it may start before it
+  is passed
 - The routes are built by a **rules engine** (seasons, prerequisites, the
   Req 59 credit allowance, Summer: 10 hours and 3 courses per round, 12 hours
   with an accepted graduation plan). **Gemini only writes the explanations**,
@@ -822,7 +829,7 @@ proves it and `node scripts/audit-demo-rules.cjs` checks the app's own rules.
 | `salma.ibrahim@student.guc.edu.eg` | AI Academic Path | Three guaranteed routes finishing in different months (Jan 2030, Jun 2030, Jan 2031), plus a Summer route with a likely and a best-case date |
 | `ahmed.sherif@student.guc.edu.eg` | AI Academic Path | Probation: a reduced allowance makes the balanced route two years slower, with the probation recovery warning |
 | `ziad.hamdy@student.guc.edu.eg` | AI Academic Path | A failed prerequisite sets the finish date, so every guaranteed route ties; Summer brings it forward (needs `npm run seed:academic-path`) |
-| `omar.fathy@student.guc.edu.eg` | AI Academic Path | The first and second makeup routes: Jan 2029 without a makeup, Jan 2028 with one (needs `npm run seed:academic-path`) |
+| `omar.fathy@student.guc.edu.eg` | AI Academic Path | The first and second makeup routes: Jan 2029 without a makeup, Jun 2028 with one (needs `npm run seed:academic-path`) |
 | `dina.mostafa@student.guc.edu.eg` | Weekly schedule | No schedule at all (`Not Started`) |
 | `omar.nabil@student.guc.edu.eg` | Advising schedule draft | An incomplete saved draft backed by `Draft` schedule rows |
 | `nour.elsayed@student.guc.edu.eg` | Advising schedule draft | A `Reopened` draft with two saved courses and a history reason |
