@@ -139,7 +139,6 @@ const SchedulingPreferencesPage: React.FC = () => {
     <PageHeader
       title="Scheduling Preferences"
       description="Tell your advisor which days, times and groups suit you, ranked from most to least important."
-      onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
     />
   );
 

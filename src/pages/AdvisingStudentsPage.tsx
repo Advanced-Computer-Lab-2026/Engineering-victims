@@ -9,12 +9,13 @@ import {
   RotateCcw,
   ScrollText,
   Search,
-  UserCheck,
-  UserX,
   Users,
   X,
 } from 'lucide-react';
+import Avatar from '../components/Avatar';
+import FilterTabs from '../components/FilterTabs';
 import PageHeader from '../components/PageHeader';
+import { useSession } from '../hooks/useSession';
 import AlertBanner from '../components/ui/AlertBanner';
 import Badge from '../components/ui/Badge';
 import Card from '../components/ui/Card';
@@ -55,6 +56,7 @@ const toOptions = (values: string[] | undefined) => (values ?? []).map((value) =
  */
 const AdvisingStudentsPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useSession();
   const [data, setData] = useState<AdvisingStudentsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -146,13 +148,14 @@ const AdvisingStudentsPage: React.FC = () => {
   const reasonOptions = useMemo(() => toOptions(filterOptions?.advisingReasons), [filterOptions]);
   const statusOptions = useMemo(() => toOptions(filterOptions?.workflowStatuses), [filterOptions]);
   const requestOptions = useMemo(() => toOptions(filterOptions?.pendingRequestTypes), [filterOptions]);
+  // Matched by email: a session restored from /api/auth/me carries no `id`.
+  const ownOption = filterOptions?.advisors.find((advisor) => advisor.email === user?.email);
 
   return (
     <>
       <PageHeader
         title="All Advising Students"
         description="Every advising student, including those assigned to other advisors, and where each one sits in the workflow."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"
@@ -174,13 +177,20 @@ const AdvisingStudentsPage: React.FC = () => {
         </div>
       )}
 
-      {data && (
-        <div className="mb-4 grid gap-4 md:grid-cols-3">
-          <CountTile label="Advising students" value={data.summary.total} icon={<Users className="h-4 w-4 text-primary" aria-hidden />} />
-          <CountTile label="Assigned to you" value={data.summary.mine} icon={<UserCheck className="h-4 w-4 text-success" aria-hidden />} />
-          <CountTile label="Unassigned" value={data.summary.unassigned} icon={<UserX className="h-4 w-4 text-warning" aria-hidden />} />
-        </div>
-      )}
+      {/* The same state as the Advisor filter below, so the two never disagree.
+          Counts cover every advising student, not the current search. */}
+      <div className="mb-4">
+        <FilterTabs
+          label="Filter by advisor"
+          value={filters.assignedAdvisor}
+          onChange={(value) => updateFilter('assignedAdvisor', value)}
+          tabs={[
+            { value: '', label: 'All', count: data?.summary.total },
+            ...(ownOption ? [{ value: ownOption.value, label: 'Mine', count: data?.summary.mine }] : []),
+            { value: 'none', label: 'Unassigned', count: data?.summary.unassigned },
+          ]}
+        />
+      </div>
 
       <Card tone="flat" className="mb-4 p-4">
         <div className="flex flex-col gap-3 md:flex-row">
@@ -307,7 +317,7 @@ const AdvisingStudentsPage: React.FC = () => {
       ) : (
         <Card tone="raised" className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[82rem] text-left text-body">
+            <table className="w-full min-w-[48rem] text-left text-body">
               <caption className="sr-only">
                 All advising students with their assigned advisor, advising reason, workflow status,
                 pending request, blocking step and last update
@@ -315,14 +325,8 @@ const AdvisingStudentsPage: React.FC = () => {
               <thead className="border-b border-outline-variant bg-surface-container-low text-caption uppercase tracking-eyebrow text-on-surface-variant">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">Student</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Student ID</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Major</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Sem.</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Assigned advisor</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Advising reason</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Advisor / reason</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Workflow status</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Pending request</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Blocking step</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Last update</th>
                   <th scope="col" className="px-4 py-3 text-right font-semibold">
                     <span className="sr-only">Actions</span>
@@ -347,16 +351,6 @@ const AdvisingStudentsPage: React.FC = () => {
   );
 };
 
-const CountTile: React.FC<{ label: string; value: number; icon: React.ReactNode }> = ({ label, value, icon }) => (
-  <Card className="p-4">
-    <p className="flex items-center gap-2 text-caption font-semibold uppercase tracking-eyebrow text-on-surface-variant">
-      {icon}
-      {label}
-    </p>
-    <p className="mt-2 text-h2 font-bold text-on-surface">{value}</p>
-  </Card>
-);
-
 interface RowProps {
   student: AdvisingStudentRow;
   onOpen: () => void;
@@ -368,81 +362,77 @@ const AdvisingStudentTableRow: React.FC<RowProps> = ({ student, onOpen }) => {
   return (
     <tr className={`group transition-colors hover:bg-surface-container ${student.isMine ? 'bg-surface-container-low' : ''}`}>
       <td className="px-4 py-3">
-        {/* Req 53: selecting the student opens their advising details. */}
-        <button
-          type="button"
-          onClick={onOpen}
-          className="text-left font-medium text-on-surface underline-offset-4 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {student.fullName}
-        </button>
-        <span className="mt-0.5 flex items-center gap-1 text-caption text-on-surface-variant">
-          <GraduationCap className="h-3 w-3" aria-hidden />
-          {student.email}
-        </span>
+        <div className="flex items-start gap-3">
+          <Avatar name={student.fullName} size={32} />
+          <div className="min-w-0">
+            {/* Req 53: selecting the student opens their advising details. */}
+            <button
+              type="button"
+              onClick={onOpen}
+              className="text-left font-medium text-on-surface underline-offset-4 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {student.fullName}
+            </button>
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-caption text-on-surface-variant">
+              <GraduationCap className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="whitespace-nowrap font-mono text-on-surface">{student.studentId}</span>
+              <span>· {student.major} · Semester {student.currentSemester}</span>
+            </span>
+            <span className="block max-w-40 truncate text-caption text-on-surface-variant" title={student.email}>
+              {student.email}
+            </span>
+          </div>
+        </div>
       </td>
-      <td className="px-4 py-3 font-mono text-caption text-on-surface">{student.studentId}</td>
-      <td className="px-4 py-3 text-on-surface">{student.major}</td>
-      <td className="px-4 py-3 text-on-surface">{student.currentSemester}</td>
       <td className="px-4 py-3 text-on-surface">
         {student.assignedAdvisor ? (
           <span className="flex flex-wrap items-center gap-1.5">
+            <Avatar name={student.assignedAdvisor.fullName} size={24} />
             {student.assignedAdvisor.fullName}
             {student.isMine && <Badge tone="indigo">You</Badge>}
           </span>
         ) : (
           <span className="text-on-surface-variant">Unassigned</span>
         )}
-      </td>
-      <td className="px-4 py-3 text-caption text-on-surface-variant">
-        {student.advisingReason ?? <span className="text-on-surface-variant">None recorded</span>}
+        <span className="mt-1 block text-caption text-on-surface-variant">
+          Reason: {student.advisingReason ?? 'none recorded'}
+        </span>
       </td>
       <td className="px-4 py-3">
         <StatusPill state={student.isActive ? 'active' : 'inactive'} workflowStatus={student.workflowStatus} />
-      </td>
-      <td className="px-4 py-3">
-        {student.pendingRequest === 'None' ? (
-          <span className="text-caption text-on-surface-variant">None</span>
-        ) : (
-          <Badge tone="amber">{student.pendingRequest}</Badge>
+        {student.pendingRequest !== 'None' && (
+          <span className="mt-1 block">
+            <Badge tone="amber">{student.pendingRequest}</Badge>
+          </span>
         )}
-      </td>
-      <td className="px-4 py-3 text-caption text-on-surface-variant">
-        {student.blockingStep ?? <span className="text-on-surface-variant">None</span>}
+        <span className="mt-1 block text-caption text-on-surface-variant">
+          Blocking: {student.blockingStep ?? 'none'}
+        </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-caption text-on-surface-variant" title={formatDate(student.lastUpdateAt)}>
         {formatRelative(student.lastUpdateAt)}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right">
-        <CustomButton variant="ghost" size="sm" onClick={onOpen}>
-          View
-        </CustomButton>
-        {/* Req 54: Advisors may open any advising student's academic history. */}
-        <CustomButton
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/academic-history/${student.id}`)}
-          icon={<ScrollText className="h-4 w-4" aria-hidden />}
-        >
-          History
-        </CustomButton>
-        {/* Req 31: the student's draft, review-ready or processed schedule. */}
-        <CustomButton
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/schedule/${student.id}`)}
-          icon={<CalendarDays className="h-4 w-4" aria-hidden />}
-        >
-          Schedule
-        </CustomButton>
-        <CustomButton
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(`/advising-schedules/${student.id}/draft`)}
-          icon={<FilePen className="h-4 w-4" aria-hidden />}
-        >
-          Draft
-        </CustomButton>
+      <td className="whitespace-nowrap px-2 py-3 text-right">
+        {/* Icon-only so the row fits; each button names the student for screen readers.
+            The student's name above opens their advising details (Req 53). */}
+        {[
+          // Req 54: Advisors may open any advising student's academic history.
+          { label: 'Academic history', to: `/academic-history/${student.id}`, Icon: ScrollText },
+          // Req 31: the student's draft, review-ready or processed schedule.
+          { label: 'Schedule', to: `/schedule/${student.id}`, Icon: CalendarDays },
+          { label: 'Draft', to: `/advising-schedules/${student.id}/draft`, Icon: FilePen },
+        ].map(({ label, to, Icon }) => (
+          <CustomButton
+            key={label}
+            variant="ghost"
+            size="sm"
+            className="w-11 !px-0"
+            onClick={() => navigate(to)}
+            aria-label={`${label} for ${student.fullName}`}
+            title={label}
+            icon={<Icon className="h-4 w-4" aria-hidden />}
+          />
+        ))}
       </td>
     </tr>
   );

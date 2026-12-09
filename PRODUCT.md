@@ -15,7 +15,7 @@ the routes in `src/main.tsx`; no invented product facts.
 | Primary job | Build, review, and act on a valid university schedule without spreadsheets or email threads. |
 | Secondary jobs | Register for courses, request slot changes and whole-schedule swaps, review graduation plans, manage advising rosters, track wallet and payments, audit scheduling actions. |
 | Success signal | A student can see a conflict-free weekly schedule and the staff member responsible can approve or act on it in the same system. |
-| Constraints | Existing MERN stack; role-based access enforced by the API; dark interface; academic rules (prerequisites, credit limits, probation, capacity, clashes, deadlines) must stay authoritative. |
+| Constraints | Existing MERN stack; role-based access enforced by the API; light and dark themes that follow the device (`decisions/007-light-and-dark-themes.md`); academic rules (prerequisites, credit limits, probation, capacity, clashes, deadlines) must stay authoritative. |
 | Stack | React 18 + TypeScript + Vite + Tailwind CSS; Express + MongoDB backend. |
 | Brand file | `brand.css` |
 | Token source | [`ui-system/tokens.css`](ui-system/tokens.css) |
@@ -24,7 +24,7 @@ the routes in `src/main.tsx`; no invented product facts.
 | Brand source color | `#4F46E5` (indigo) |
 | Breakpoints | 360 / 768 / 1024 / 1200 / 1440 |
 | Target browsers | Last 2 versions of Chrome, Safari, Firefox, Edge |
-| Non-goals | New product capabilities in this UI phase; changing API contracts, workflow rules, or data models; light theme or theme toggle. |
+| Non-goals | New product capabilities in this UI phase; changing API contracts, workflow rules, or data models. |
 
 ---
 
@@ -38,9 +38,10 @@ the routes in `src/main.tsx`; no invented product facts.
   and never rely on browser dialogs.
 
 **Brand owns:** one indigo family, neutral tinted surfaces, status colors used
-only for status.
-**Brand rejects:** gradient surfaces, rainbow accents used for decoration,
-emoji as UI, nested cards, light theme for this release.
+for status, and the recorded exceptions in `decisions/008-faces-and-category-colour.md`
+(illustrated faces, department and request-type colour, always paired with text).
+**Brand rejects:** gradient surfaces, decorative colour outside decision 008,
+emoji as UI, nested cards.
 
 ---
 
@@ -88,9 +89,8 @@ Every screen must answer: where am I, what can I do here, what happens next.
 | --- | --- | --- |
 | Constraint | Role-based access is enforced by the API | The UI explains 403s instead of hiding the reason; routes keep their guards |
 | Constraint | Existing workflow rules | UI work does not change statuses, transitions, or validation logic |
-| Constraint | Dark-only release | `data-theme="dark"` is forced; both role sets still exist in `brand.css` |
+| Constraint | Light and dark themes | No theme is forced; the device decides unless the user picks one in the account menu. New UI uses role classes only |
 | Non-goal | New features or repaired broken features | Only layout, visual system, states, accessibility, and copy change |
-| Non-goal | Light theme or theme toggle | Out of scope for this UI phase |
 | Non-goal | Backend, API, data-model, or test changes | Untouched |
 
 ---

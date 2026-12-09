@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { UserPlus, UserMinus, Mail, AlertCircle, RotateCcw } from 'lucide-react';
+import Avatar from '../components/Avatar';
 import PageHeader from '../components/PageHeader';
 import Card from '../components/ui/Card';
 import CustomInput from '../components/ui/CustomInput';
@@ -225,7 +226,12 @@ export default function AdvisorsPage() {
                 <tbody className="divide-y">
                   {advisors.map((advisor) => (
                     <tr key={advisor._id} className="hover:bg-surface-container-low">
-                      <td className="px-4 py-3 font-medium">{advisor.fullName}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <span className="flex items-center gap-3">
+                          <Avatar name={advisor.fullName} size={32} />
+                          {advisor.fullName}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-body text-on-surface-variant">{advisor.email}</td>
                       <td className="px-4 py-3">
                         <Badge tone={advisor.assignedStudentsCount > 0 ? 'indigo' : 'neutral'}>

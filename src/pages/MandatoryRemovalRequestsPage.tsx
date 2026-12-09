@@ -102,7 +102,6 @@ const MandatoryRemovalRequestsPage: React.FC = () => {
             </Badge>
           ) : undefined
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       <Card tone="raised" className="mb-5 p-4">

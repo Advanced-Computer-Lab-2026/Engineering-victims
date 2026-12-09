@@ -7,9 +7,8 @@
    ui-system/brand.example.css. This file is the only place a project changes
    colour or font; ui-system/tokens.css aliases these as --color-*.
 
-   The app is dark-only while the brand file still defines every role in both
-   schemes, as required by ui-system/check.sh and docs/using-the-system.md.
-   See decisions/002-indigo-dark-only.md.
+   Both schemes render: the device decides, unless the user picks Light or
+   Dark (data-theme on <html>). See decisions/007-light-and-dark-themes.md.
    ========================================================================== */
 
 :root {
@@ -55,6 +54,14 @@
   --brand-info-container: #c9e6ff;
   --brand-on-info-container: #001e30;
 
+  /* Department colour (decisions/008): CSEN uses primary; other prefixes stay neutral. */
+  --brand-dept-math: #8b4a00;
+  --brand-dept-math-container: #ffdcc4;
+  --brand-on-dept-math-container: #2f1500;
+  --brand-dept-dmet: #00696b;
+  --brand-dept-dmet-container: #a3f0ef;
+  --brand-on-dept-dmet-container: #002020;
+
   --brand-surface: #faf8ff;
   --brand-on-surface: #1b1b21;
   --brand-surface-variant: #e3e1ec;
@@ -78,9 +85,8 @@
 }
 
 /* ---------- Dark roles ------------------------------------------------
-   Both blocks are required. The app forces [data-theme="dark"] on <html>,
-   so the attribute block is the one that renders; the media query stays in
-   sync for completeness.
+   Both blocks are required and must stay identical: the media query serves
+   "follow the device", the attribute block serves a pinned Dark choice.
    -------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -118,6 +124,14 @@
     --brand-on-info: #00344f;
     --brand-info-container: #004c73;
     --brand-on-info-container: #c9e6ff;
+
+    /* Department colour (decisions/008): CSEN uses primary; other prefixes stay neutral. */
+    --brand-dept-math: #ffb77c;
+    --brand-dept-math-container: #6c3a00;
+    --brand-on-dept-math-container: #ffdcc4;
+    --brand-dept-dmet: #7fd5d3;
+    --brand-dept-dmet-container: #004f51;
+    --brand-on-dept-dmet-container: #a3f0ef;
 
     --brand-surface: #0b0f19;
     --brand-on-surface: #e6e8f0;
@@ -177,6 +191,14 @@
   --brand-on-info: #00344f;
   --brand-info-container: #004c73;
   --brand-on-info-container: #c9e6ff;
+
+  /* Department colour (decisions/008): CSEN uses primary; other prefixes stay neutral. */
+  --brand-dept-math: #ffb77c;
+  --brand-dept-math-container: #6c3a00;
+  --brand-on-dept-math-container: #ffdcc4;
+  --brand-dept-dmet: #7fd5d3;
+  --brand-dept-dmet-container: #004f51;
+  --brand-on-dept-dmet-container: #a3f0ef;
 
   --brand-surface: #0b0f19;
   --brand-on-surface: #e6e8f0;

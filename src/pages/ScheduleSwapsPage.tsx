@@ -178,7 +178,6 @@ const ScheduleSwapsPage: React.FC = () => {
       <PageHeader
         title="Whole-Schedule Swaps"
         description="Submit a whole-schedule swap request, complete an eligible anonymous peer swap, or manage your swap requests."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex items-center gap-2">
             <CustomButton

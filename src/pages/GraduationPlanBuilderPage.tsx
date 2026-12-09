@@ -314,7 +314,6 @@ const GraduationPlanBuilderPage: React.FC = () => {
       <PageHeader
         title={plan.student.fullName}
         description={`${plan.student.studentId} · ${plan.student.major} · Semester ${plan.student.currentSemester}`}
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex items-center gap-2">
             <Badge tone={STATUS_TONE[plan.status] ?? 'neutral'} dot>

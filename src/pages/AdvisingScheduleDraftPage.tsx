@@ -286,7 +286,6 @@ const AdvisingScheduleDraftPage: React.FC = () => {
       <PageHeader
         title={data?.student ? `Draft schedule for ${data.student.fullName}` : 'Advising draft schedule'}
         description="Create and continue editing an incomplete advising schedule. Review your changes, then save them as a draft."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

@@ -3,7 +3,7 @@
 **Date:** 2026-11-13
 **Owner:** Project team
 **Surface / route:** Global theme
-**Status:** accepted
+**Status:** accepted; the dark-only part is superseded by `007-light-and-dark-themes.md`
 
 ### Context
 

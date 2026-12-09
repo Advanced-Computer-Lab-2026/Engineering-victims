@@ -50,7 +50,6 @@ const WalletPage: React.FC = () => {
       <PageHeader
         title="My Wallet"
         description="Your wallet balance, refunds credited to it and payments made from it."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

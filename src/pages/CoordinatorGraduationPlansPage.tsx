@@ -114,7 +114,6 @@ const CoordinatorGraduationPlansPage: React.FC = () => {
       <PageHeader
         title="Graduation plans"
         description="Review the graduation plans Advisors submitted for their advising students."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {notice && (

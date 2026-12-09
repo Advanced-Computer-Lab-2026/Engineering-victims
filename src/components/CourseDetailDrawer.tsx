@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { X, Loader2, BookOpen, Clock, MapPin, UserRound, Calendar, ArrowRightLeft, Hourglass } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
-import type { CourseDetailsResponse, CourseSlotDetail, SlotChangeEligibility } from '../lib/types';
+import { COURSE_TYPE_LABEL, type CourseDetailsResponse, type CourseSlotDetail, type SlotChangeEligibility } from '../lib/types';
 import { fetchSlotChangeEligibility } from '../lib/slotChangeRequestsService';
 import { formatDate } from '../lib/studentsService';
 import { useSession } from '../hooks/useSession';
@@ -171,7 +171,7 @@ const CourseDetailDrawer: React.FC<CourseDetailDrawerProps> = ({ courseId, cours
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="font-mono text-h2 font-bold text-on-surface">{data.course.code}</h3>
-                        <Badge tone="neutral">{data.course.courseType}</Badge>
+                        <Badge tone="neutral">{COURSE_TYPE_LABEL[data.course.courseType]}</Badge>
                       </div>
                       <p className="mt-1 text-on-surface">{data.course.name}</p>
                     </div>

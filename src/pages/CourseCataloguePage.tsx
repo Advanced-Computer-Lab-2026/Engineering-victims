@@ -10,10 +10,11 @@ import CustomButton from '../components/ui/CustomButton';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import EmptyState from '../components/ui/EmptyState';
 import Select from '../components/ui/Select';
+import CourseTile from '../components/CourseTile';
 import { ApiError } from '../lib/api';
 import { fetchCourses, deleteCourse } from '../lib/coursesService';
 import { recommendedSemesterFor, recommendedSemesterLabel } from '../lib/courseSemester';
-import { COURSE_MAJORS, COURSE_SEASONS, COURSE_TYPES, type Course, type CourseImportResult } from '../lib/types';
+import { COURSE_MAJORS, COURSE_SEASONS, COURSE_TYPE_LABEL, COURSE_TYPES, type Course, type CourseImportResult } from '../lib/types';
 
 interface CourseFilters {
   courseType: string;
@@ -181,7 +182,6 @@ const CourseCataloguePage: React.FC = () => {
       <PageHeader
         title="Course Catalogue"
         description="Every course students can be scheduled into. Select a course to see its details or edit it."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <div className="flex flex-wrap gap-2">
             <CustomButton
@@ -260,7 +260,7 @@ const CourseCataloguePage: React.FC = () => {
               placeholder="All types"
               value={filters.courseType}
               onChange={(event) => setFilters((current) => ({ ...current, courseType: event.target.value }))}
-              options={COURSE_TYPES.map((value) => ({ value, label: value }))}
+              options={COURSE_TYPES.map((value) => ({ value, label: COURSE_TYPE_LABEL[value] }))}
             />
             <Select
               label="Major"
@@ -339,11 +339,11 @@ const CourseCataloguePage: React.FC = () => {
                       className="cursor-pointer transition-colors hover:bg-surface-container"
                     >
                       <td className="px-4 py-3">
-                        <div className="font-mono text-body font-semibold text-primary">{course.code}</div>
-                        <div className="text-caption text-on-surface-variant">{course.name}</div>
+                        <CourseTile courseCode={course.code} />
+                        <div className="mt-1 text-caption text-on-surface-variant">{course.name}</div>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{course.courseType}</Badge>
+                        <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{COURSE_TYPE_LABEL[course.courseType]}</Badge>
                       </td>
                       <td className="px-4 py-3 text-on-surface">{course.creditHours}</td>
                       <td className="px-4 py-3 text-on-surface">

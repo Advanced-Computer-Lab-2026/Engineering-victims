@@ -141,7 +141,6 @@ const MySlotChangeRequestsPage: React.FC = () => {
       <PageHeader
         title="My Slot-Change Requests"
         description="Your requests to change a lecture, tutorial or lab slot, their statuses and the Advisor or Coordinator response."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

@@ -129,7 +129,6 @@ const ScheduleActivityHistoryPage: React.FC = () => {
       <PageHeader
         title="Schedule Activity History"
         description="Automatically recorded history of advising schedule processing and reopening actions."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

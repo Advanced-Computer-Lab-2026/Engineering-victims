@@ -220,7 +220,6 @@ const SlotChangeRequestsReviewPage: React.FC = () => {
             ? 'Every advising-student slot-change request, newest first. Select a request to see its details.'
             : 'Slot-change requests from the advising students assigned to you, newest first. Select a request to see its details.'
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

@@ -17,6 +17,7 @@ import { ApiError } from '../lib/api';
 import { createCourse, updateCourse } from '../lib/coursesService';
 import {
   COURSE_MAJORS,
+  COURSE_TYPE_LABEL,
   COURSE_SEASONS,
   COURSE_TYPES,
   type Course,
@@ -225,7 +226,7 @@ const CourseDrawer: React.FC<CourseDrawerProps> = ({ mode, course, courses, onCl
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{course.courseType}</Badge>
+                <Badge tone={COURSE_TYPE_TONE[course.courseType]}>{COURSE_TYPE_LABEL[course.courseType]}</Badge>
                 <Badge>{course.creditHours} credit hours</Badge>
               </div>
 
@@ -331,7 +332,7 @@ const CourseDrawer: React.FC<CourseDrawerProps> = ({ mode, course, courses, onCl
                   label="Course type"
                   value={draft.courseType}
                   onChange={(event) => set('courseType', event.target.value as CourseType)}
-                  options={COURSE_TYPES.map((value) => ({ value, label: value }))}
+                  options={COURSE_TYPES.map((value) => ({ value, label: COURSE_TYPE_LABEL[value] }))}
                 />
                 <CustomInput
                   label="Faculty"

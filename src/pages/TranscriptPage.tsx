@@ -78,7 +78,6 @@ const TranscriptPage: React.FC = () => {
       <PageHeader
         title={isOwn ? 'My Transcript' : student ? `${student.fullName}'s Transcript` : 'Transcript'}
         description="Pick an attended academic year to see its Winter, Spring, Summer and makeup results."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton
             variant="secondary"

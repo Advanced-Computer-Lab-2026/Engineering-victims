@@ -122,7 +122,6 @@ const AcademicTermsPage: React.FC = () => {
       <PageHeader
         title="Academic Terms"
         description="Create a term, or select a saved term on the left to edit its registration and advising-season dates."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       {error && (

@@ -66,7 +66,6 @@ const ProfilePage: React.FC = () => {
         <PageHeader
           title="My Profile"
           description="Your account and academic information."
-          onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         />
         <AlertBanner tone="error">Could not load your profile: {error}</AlertBanner>
       </>
@@ -93,7 +92,6 @@ const ProfilePage: React.FC = () => {
             ? 'Your account and academic information.'
             : 'Your account information and scheduling role.'
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
       />
 
       <div className="w-full max-w-6xl space-y-6">

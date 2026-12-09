@@ -276,6 +276,8 @@ export type CourseType = 'Core' | 'Elective' | 'Huma';
 export type CourseMajor = 'Computer Science' | 'DMET';
 
 export const COURSE_TYPES: CourseType[] = ['Core', 'Elective', 'Huma'];
+/** What people read; the stored value stays `Huma`. */
+export const COURSE_TYPE_LABEL: Record<CourseType, string> = { Core: 'Core', Elective: 'Elective', Huma: 'Humanities' };
 export const COURSE_MAJORS: CourseMajor[] = ['Computer Science', 'DMET'];
 export const COURSE_SEASONS: AcademicTermSeason[] = ['Winter', 'Spring', 'Summer'];
 

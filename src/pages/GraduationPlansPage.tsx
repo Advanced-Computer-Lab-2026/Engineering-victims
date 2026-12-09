@@ -113,7 +113,6 @@ const GraduationPlansPage: React.FC = () => {
       <PageHeader
         title="Graduation Plans"
         description="Plan an advising student's remaining courses across the next Winter, Spring and Summer terms."
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
           <CustomButton icon={<Plus className="h-4 w-4" aria-hidden />} onClick={() => setIsPickerOpen(true)}>
             New plan

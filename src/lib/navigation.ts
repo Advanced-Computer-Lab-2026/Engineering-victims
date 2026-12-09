@@ -32,8 +32,13 @@ import type { Role, StudentType } from './types';
  * Rendering stays in the components: this module only describes destinations
  * and who may see them.
  */
+/** Sidebar sections, in display order. Empty sections are not shown. */
+export const NAV_GROUPS = ['Overview', 'Schedule', 'Studies', 'People', 'Requests', 'Catalogue', 'Finance', 'Account'] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
 export interface NavItem {
   to: string;
+  group: NavGroup;
   label: string;
   icon: ComponentType<{ className?: string }>;
   /** One-line explanation shown on the dashboard tile. The sidebar ignores it. */
@@ -53,41 +58,41 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   {
-    to: '/dashboard',
+    to: '/dashboard', group: 'Overview',
     label: 'Dashboard',
     icon: LayoutDashboard,
     description: 'Overview and shortcuts for everything your role can reach.',
   },
-  { to: '/billing', label: 'Installment Billing', labels: { Student: 'My Installments' }, icon: Wallet,
+  { to: '/billing', group: 'Finance', label: 'Installment Billing', labels: { Student: 'My Installments' }, icon: Wallet,
     roles: ['Student', 'Coordinator', 'Administrator'], description: 'University installments, charges and recorded payments.' },
   {
-    to: '/my-extra-hours-requests', label: 'My Extra-hours Requests', icon: ClipboardList,
+    to: '/my-extra-hours-requests', group: 'Requests', label: 'My Extra-hours Requests', icon: ClipboardList,
     roles: ['Student'], studentTypes: ['Advising Student'], description: 'View approved extra-hours requests and itemized costs.',
   },
   {
-    to: '/extra-hours-requests', label: 'Extra-hours Requests', icon: ClipboardList,
+    to: '/extra-hours-requests', group: 'Requests', label: 'Extra-hours Requests', icon: ClipboardList,
     roles: ['Coordinator'], description: 'Review extra-hours requests, eligibility checks and itemized costs.',
   },
   // Req 65-66: Coordinator list and search of mandatory-course removal requests
   {
-    to: '/coordinator/mandatory-removals', label: 'Mandatory-course Removals', icon: ClipboardX,
+    to: '/coordinator/mandatory-removals', group: 'Requests', label: 'Mandatory-course Removals', icon: ClipboardX,
     roles: ['Coordinator'], description: 'View and search the requests to remove a mandatory course from a student.',
   },
   // Req 98-102, 127
   {
-    to: '/extra-hours-finance', label: 'Extra-hours Payments', icon: Receipt,
+    to: '/extra-hours-finance', group: 'Finance', label: 'Extra-hours Payments', icon: Receipt,
     roles: ['Coordinator', 'Administrator'], description: 'Search, filter, refund or cancel and export extra-hours payments and deferred charges.',
   },
   // Req 122: Coordinator pending-work dashboard
   {
-    to: '/coordinator/pending-work',
+    to: '/coordinator/pending-work', group: 'Overview',
     label: 'Pending-Work Dashboard',
     icon: Layers,
     roles: ['Coordinator', 'Administrator'],
     description: "Every student's workflow status, blocking step and awaiting requests grouped by student type, request type and Advisor.",
   },
   {
-    to: '/coordinator/queue',
+    to: '/coordinator/queue', group: 'Overview',
     label: 'Approval Queue',
     icon: Bell,
     roles: ['Coordinator', 'Administrator'],
@@ -95,14 +100,14 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 123–125: Global schedule activity history for Coordinator / Administrator
   {
-    to: '/schedule-history',
+    to: '/schedule-history', group: 'Schedule',
     label: 'Schedule History',
     icon: ScrollText,
     roles: ['Coordinator', 'Administrator'],
     description: 'Automatically recorded history of advising schedule processing and reopening actions.',
   },
   {
-    to: '/students',
+    to: '/students', group: 'People',
     label: 'Students',
     icon: Users,
     // An Advisor is shown their own assigned students, not the whole school.
@@ -111,7 +116,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: 'Search, filter and review the scheduling workflow for every student.',
   },
   {
-    to: '/schedule-templates',
+    to: '/schedule-templates', group: 'Schedule',
     label: 'Schedule Groups',
     icon: CalendarRange,
     roles: ['Coordinator', 'Administrator'],
@@ -119,14 +124,14 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 50: the school-wide list, next to the Advisor's own roster above.
   {
-    to: '/advising-students',
+    to: '/advising-students', group: 'People',
     label: 'All Advising Students',
     icon: GraduationCap,
     roles: ['Advisor'],
     description: 'Every advising student in the school, not only the ones assigned to you.',
   },
   {
-    to: '/course-availability',
+    to: '/course-availability', group: 'Schedule',
     label: 'Course Slot Availability',
     icon: BookOpen,
     roles: ['Advisor', 'Coordinator'],
@@ -134,7 +139,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 103-113: Advisors build plans; Coordinators review submitted plans.
   {
-    to: '/graduation-plans',
+    to: '/graduation-plans', group: 'People',
     label: 'Graduation Plans',
     icon: GraduationCap,
     roles: ['Advisor', 'Coordinator'],
@@ -142,21 +147,21 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 43: Advisors see their assigned students' requests; Coordinators see all.
   {
-    to: '/slot-change-review',
+    to: '/slot-change-review', group: 'Requests',
     label: 'Slot-Change Requests',
     icon: ClipboardList,
     roles: ['Advisor', 'Coordinator'],
     description: 'Advising-student slot-change requests, their statuses and outcomes.',
   },
   {
-    to: '/exit-exam-requests',
+    to: '/exit-exam-requests', group: 'Requests',
     label: 'Exit-exam Requests',
     icon: GraduationCap,
     roles: ['Coordinator'],
     description: 'Review exit-exam requests for a single remaining failed course.',
   },
   {
-    to: '/semester-standings',
+    to: '/semester-standings', group: 'People',
     label: 'Semester Standings',
     icon: Scale,
     roles: ['Coordinator', 'Administrator'],
@@ -165,21 +170,21 @@ export const NAV_ITEMS: NavItem[] = [
   // Matches the /advisors route guard, so the item is not hidden from a role
   // that is allowed to open the page.
   {
-    to: '/advisors',
+    to: '/advisors', group: 'People',
     label: 'Advisors',
     icon: UserCog,
     roles: ['Coordinator', 'Administrator'],
     description: 'Add advisors to the advising system or remove them.',
   },
   {
-    to: '/terms',
+    to: '/terms', group: 'Catalogue',
     label: 'Academic Terms',
     icon: CalendarDays,
     roles: ['Administrator'],
     description: 'Create terms and set registration and advising deadlines.',
   },
   {
-    to: '/courses',
+    to: '/courses', group: 'Catalogue',
     label: 'Course Catalogue',
     icon: BookOpen,
     roles: ['Administrator'],
@@ -188,7 +193,7 @@ export const NAV_ITEMS: NavItem[] = [
   // The route existed with no nav entry, so the offerings seeded for each term
   // were only reachable by typing the URL.
   {
-    to: '/offerings',
+    to: '/offerings', group: 'Catalogue',
     label: 'Course Offerings',
     icon: Layers,
     roles: ['Administrator'],
@@ -196,7 +201,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 89: Normal Students have no wallet, so the item is hidden from them.
   {
-    to: '/wallet',
+    to: '/wallet', group: 'Finance',
     label: 'My Wallet',
     icon: Wallet,
     roles: ['Student'],
@@ -204,7 +209,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: 'Balance, transactions and extra-hours requests.',
   },
   {
-    to: '/my-graduation-plan',
+    to: '/my-graduation-plan', group: 'Studies',
     label: 'My Graduation Plan',
     icon: GraduationCap,
     roles: ['Student'],
@@ -213,7 +218,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 32: both student types see their own registered courses and credits.
   {
-    to: '/my-courses',
+    to: '/my-courses', group: 'Studies',
     label: 'My Registered Courses',
     icon: BookOpen,
     roles: ['Student'],
@@ -221,7 +226,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 34: Normal Students can view eligible groups for whole-schedule swap.
   {
-    to: '/eligible-swap-groups',
+    to: '/eligible-swap-groups', group: 'Schedule',
     label: 'Eligible Swap Groups',
     icon: ArrowRightLeft,
     roles: ['Student'],
@@ -230,7 +235,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 35–39: Normal Students submit, view, complete, and withdraw whole-schedule swaps.
   {
-    to: '/swaps',
+    to: '/swaps', group: 'Schedule',
     label: 'Schedule Swaps',
     icon: ArrowRightLeft,
     roles: ['Student'],
@@ -239,7 +244,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 41: Advising Students follow their slot-change requests and responses.
   {
-    to: '/slot-change-requests',
+    to: '/slot-change-requests', group: 'Requests',
     label: 'My Slot-Change Requests',
     icon: ClipboardList,
     roles: ['Student'],
@@ -248,7 +253,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 54: staff reach a student's history from the student lists instead.
   {
-    to: '/academic-history',
+    to: '/academic-history', group: 'Studies',
     label: 'Academic History',
     icon: ScrollText,
     roles: ['Student'],
@@ -257,7 +262,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 55: staff reach a student's transcript from their academic history.
   {
-    to: '/transcript',
+    to: '/transcript', group: 'Studies',
     label: 'Transcript',
     icon: FileText,
     roles: ['Student'],
@@ -266,7 +271,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Req 57: only Advising Students have their schedule built by an Advisor.
   {
-    to: '/preferences',
+    to: '/preferences', group: 'Schedule',
     label: 'Scheduling Preferences',
     icon: SlidersHorizontal,
     roles: ['Student'],
@@ -274,21 +279,21 @@ export const NAV_ITEMS: NavItem[] = [
     description: 'Rank the slots your advisor should build your draft around.',
   },
   {
-    to: '/notifications',
+    to: '/notifications', group: 'Account',
     label: 'Notifications',
     icon: Bell,
     description: 'Updates from every workflow, ready to mark as read.',
   },
   // Req 31: staff open a student's schedule from the student lists instead.
   {
-    to: '/schedule',
+    to: '/schedule', group: 'Schedule',
     label: 'My Schedule',
     icon: CalendarDays,
     roles: ['Student'],
     description: 'Your weekly timetable for the current term.',
   },
   {
-    to: '/profile',
+    to: '/profile', group: 'Account',
     label: 'My Profile',
     icon: Contact,
     description: 'Your account details, role and directory record.',
@@ -312,3 +317,14 @@ export const visibleNavItems = (role: Role | null, studentType: StudentType | nu
 /** The label a given role reads, honouring per-role overrides. */
 export const navLabel = (item: NavItem, role: Role | null): string =>
   (role !== null && item.labels?.[role]) || item.label;
+/** Visible items split into sidebar sections, in NAV_GROUPS order. */
+export const groupedNavItems = (items: NavItem[]) =>
+  NAV_GROUPS.map((group) => ({ group, items: items.filter((item) => item.group === group) })).filter(
+    (section) => section.items.length > 0
+  );
+
+/** The most specific item for a path, e.g. /students/123 -> Students. Feeds the page title and breadcrumb. */
+export const navItemForPath = (pathname: string): NavItem | undefined =>
+  NAV_ITEMS.filter((item) => pathname === item.to || pathname.startsWith(`${item.to}/`)).sort(
+    (a, b) => b.to.length - a.to.length
+  )[0];
