@@ -1,6 +1,7 @@
 const { buildAcademicHistory, parseTerm } = require('./academicHistoryService');
 const { deriveAllowance, ENGLISH_CODES } = require('./advisingOverviewService');
 const GraduationPlan = require('../models/GraduationPlan');
+const CourseRecord = require('../models/CourseRecord');
 const {
   planningTerms,
   termLabel,
@@ -76,6 +77,81 @@ const THESIS_COURSE = {
   isRetake: false,
   isThesis: true,
 };
+
+/**
+ * Thesis regulations, "Study Duration": a delayed student registered in the
+ * GUC thesis may take up to 2 core courses in parallel, plus one German level
+ * and/or one humanity course. The thesis is a full load, so every course
+ * beside it is paid as extra hours (LE 5,300 an hour in the price policy), and
+ * nobody may go over 34 hours in a semester (Req 83).
+ */
+const THESIS_ALONGSIDE = { core: 2, language: 1, humanity: 1 };
+const MAX_SEMESTER_HOURS = 34;
+const EXTRA_HOUR_FEE_LE = 5300;
+/** A thesis graded 5.0 may be repeated once, with a new topic. */
+const THESIS_REPEAT_COURSE = {
+  id: '__thesis_repeat__',
+  code: 'Thesis (repeat)',
+  name: 'Repeated bachelor thesis (a full-load semester)',
+  creditHours: 0,
+  isRetake: true,
+  isThesis: true,
+};
+/** Abroad: a German-scale GPA of 2.5 or better, German level 4 and RPW done, no disciplinary action. */
+const ABROAD_MAX_GPA = 2.5;
+/**
+ * Cumulative GPA 3.70 or better is needed to start the thesis, but a future GPA
+ * cannot be known. The plan assumes every course still to come earns a B (2.0),
+ * which is stated on the page.
+ */
+const ASSUMED_FUTURE_GRADE = 2.0;
+
+/**
+ * The curriculum sheet and the MET bylaws put four electives (two each in
+ * semesters 9 and 10, 4 hours each) and a 2-hour Seminar (semester 10) on every
+ * student, but the course catalogue lists none of them. They are planned as
+ * placeholders the student chooses later; the ones already taken are subtracted.
+ */
+const ELECTIVES_REQUIRED = 4;
+const ELECTIVE_HOURS = 4;
+const SEMINAR_HOURS = 2;
+const plannedExtras = (electivesTaken) => {
+  if (!Number.isInteger(electivesTaken)) return [];
+  const extras = [];
+  // The numbering keeps the last electives (semester 10) when some are already done.
+  const stillOwed = Math.max(0, ELECTIVES_REQUIRED - electivesTaken);
+  for (let slot = 0; slot < stillOwed; slot += 1) {
+    const number = ELECTIVES_REQUIRED - stillOwed + slot + 1;
+    extras.push({
+      id: `__elective_${number}__`,
+      code: `Elective ${number}`,
+      name: 'Elective of your choice',
+      creditHours: ELECTIVE_HOURS,
+      courseType: 'Elective',
+      recommendedSemester: number <= 2 ? 9 : 10,
+      offeringSeasons: ['Winter', 'Spring'],
+      summerRounds: [],
+      prerequisites: [],
+      isRetake: false,
+      isPlaceholder: true,
+    });
+  }
+  extras.push({
+    id: '__seminar__',
+    code: 'Seminar',
+    name: 'Seminar',
+    creditHours: SEMINAR_HOURS,
+    courseType: 'Core',
+    recommendedSemester: 10,
+    offeringSeasons: ['Spring'],
+    summerRounds: [],
+    prerequisites: [],
+    isRetake: false,
+    isPlaceholder: true,
+  });
+  return extras;
+};
+
 const isHumanity = (course) => course.courseType === 'Huma' || course.code === 'MNGT 601';
 
 const MAKEUP_FEE_LE = 3900;
@@ -148,6 +224,29 @@ const EXCEPTION_ROUTE = {
  * and are not counted here.
  */
 const MAX_REPEATS = 2;
+
+/** The fastest route with the few courses the thesis regulations allow beside the thesis. */
+const THESIS_ALONGSIDE_ROUTE = {
+  id: 'thesisAlongside',
+  label: 'Fastest with courses beside the thesis',
+  description:
+    'The fastest route, taking up to 2 core courses and a German or humanity course beside the thesis, for extra hours fees.',
+  loadFactor: 1,
+  followsCurriculum: false,
+  alongside: true,
+  conditional: true,
+};
+
+/** The fastest route if the thesis is graded 5.0 and has to be repeated straight away. */
+const THESIS_REPEAT_ROUTE = {
+  id: 'thesisRepeat',
+  label: 'If the thesis is repeated',
+  description: 'The fastest route if the thesis is graded 5.0 and repeated in the next semester, with a new topic.',
+  loadFactor: 1,
+  followsCurriculum: false,
+  repeatThesis: true,
+  conditional: true,
+};
 
 const MAKEUP_ROUTE = {
   id: 'makeup',
@@ -382,7 +481,7 @@ const comparePriority = (impact) => (a, b) => {
  * recommended semester has been reached. Eligible courses are taken in priority
  * order while they fit the term's credit-hour limit.
  */
-const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurriculum, useSummer, blockedTerm = null }) => {
+const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurriculum, useSummer, blockedTerm = null, alongside = null }) => {
   const byId = new Map(remaining.map((course) => [String(course.id), course]));
   const placedAt = new Map();
   const onDemand = new Set();
@@ -391,11 +490,17 @@ const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurricu
   const byTerm = terms.map(() => []);
   const hours = terms.map(() => 0);
   const ordered = [...remaining].sort(comparePriority(impact));
+  const blocked = new Set([].concat(blockedTerm ?? []));
+  const besideCounts = { core: 0, language: 0, humanity: 0 };
+  const besideKind = (course) =>
+    isLanguageCourse(course) ? 'language' : isHumanity(course) ? 'humanity' : course.courseType === 'Core' ? 'core' : null;
 
   terms.forEach((term, index) => {
     if (placedAt.size === remaining.length) return;
-    // The thesis semester is a full load: no other course goes in it.
-    if (index === blockedTerm) return;
+    // The thesis semester is a full load: no other course goes in it, unless
+    // the route allows the few courses the thesis regulations permit beside it.
+    const beside = blocked.has(index) && alongside && index === [].concat(blockedTerm)[0];
+    if (blocked.has(index) && !beside) return;
 
     const candidates = ordered;
 
@@ -415,7 +520,11 @@ const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurricu
         return;
       }
       if (followsCurriculum && course.recommendedSemester > semesters[index]) return;
-      if (hours[index] + course.creditHours > limits[index]) return;
+      if (beside) {
+        const kind = besideKind(course);
+        if (!kind || besideCounts[kind] >= alongside[kind]) return;
+        if (hours[index] + course.creditHours > Math.max(0, MAX_SEMESTER_HOURS - limits[index])) return;
+      } else if (hours[index] + course.creditHours > limits[index]) return;
 
       const ready = prerequisiteIds(course, byId).every(
         (prerequisiteId) => placedAt.has(prerequisiteId) && placedAt.get(prerequisiteId) < index
@@ -428,6 +537,7 @@ const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurricu
         roundKind.set(index, isLanguageCourse(course) ? 'language' : 'faculty');
         if (!usualSummerRounds(course).includes(term.round)) onDemand.add(id);
       }
+      if (beside) besideCounts[besideKind(course)] += 1;
       placedAt.set(id, index);
       byTerm[index].push(course);
       hours[index] += course.creditHours;
@@ -455,30 +565,63 @@ const thesisEligible = (packed, remaining, index) => {
 };
 
 /**
+ * The cumulative GPA at the start of the thesis if every course planned before
+ * it (and the ones in progress now) earns the assumed grade. Null without grades.
+ */
+const projectedGpa = (gpaInfo, packed, index) => {
+  if (!gpaInfo || gpaInfo.gpa == null || !gpaInfo.gradedHours) return null;
+  const before = packed.hours.slice(0, index).reduce((sum, value) => sum + value, 0) + (gpaInfo.currentHours || 0);
+  return (gpaInfo.gpa * gpaInfo.gradedHours + ASSUMED_FUTURE_GRADE * before) / (gpaInfo.gradedHours + before);
+};
+
+/**
  * Packs the courses and reserves the thesis semester: of the Winter or Spring
  * semesters numbered 8 or later in which the student is eligible, the one that
  * lets them finish earliest (the earliest of those on a tie). A student already
  * in semester 8 is writing it now, so nothing is reserved.
+ *
+ * The thesis also needs a cumulative GPA of 3.70 or better, so a student above
+ * it waits until the projected GPA gets there. `repeatThesis` reserves the next
+ * Winter or Spring semester for a repeated thesis, and `alongside` lets the few
+ * courses the regulations allow sit in the thesis semester.
  */
 const packWithThesis = (args) => {
-  const { terms, semesters, remaining, currentSemester } = args;
+  const { terms, semesters, remaining, currentSemester, gpaInfo = null, repeatThesis = false } = args;
   if (!(Number.isInteger(currentSemester) && currentSemester < THESIS_SEMESTER)) {
-    return { ...packRoute(args), thesisIndex: null };
+    return { ...packRoute(args), thesisIndex: null, repeatIndex: null };
   }
 
   let best = null;
+  let bestIgnoringGpa = null;
   terms.forEach((term, index) => {
     if (term.season === 'Summer' || semesters[index] < THESIS_SEMESTER) return;
-    const packed = packRoute({ ...args, blockedTerm: index });
+    let repeatIndex = null;
+    if (repeatThesis) {
+      repeatIndex = terms.findIndex((later, i) => i > index && later.season !== 'Summer');
+      if (repeatIndex < 0) return;
+    }
+    const packed = packRoute({ ...args, blockedTerm: repeatIndex === null ? index : [index, repeatIndex] });
     if (!thesisEligible(packed, remaining, index)) return;
     if (packed.placedAt.size < remaining.length) return; // some course could not be placed
     const lastCourse = packed.byTerm.reduce((last, courses, i) => (courses.length ? i : last), -1);
-    const finish = Math.max(lastCourse, index);
-    if (!best || finish < best.finish) best = { ...packed, thesisIndex: index, finish };
+    const finish = Math.max(lastCourse, repeatIndex ?? index);
+    const gpa = projectedGpa(gpaInfo, packed, index);
+    const candidate = { ...packed, thesisIndex: index, repeatIndex, finish, thesisGpa: gpa };
+    if (!bestIgnoringGpa || finish < bestIgnoringGpa.finish) bestIgnoringGpa = candidate;
+    if (gpa !== null && gpa > GRADUATION_GPA + 1e-9) return;
+    if (!best || finish < best.finish) best = candidate;
   });
 
+  const chosen = best ?? bestIgnoringGpa;
   // Never eligible within the horizon: show the plan without a thesis rather than invent one.
-  return best ?? { ...packRoute(args), thesisIndex: null };
+  if (!chosen) return { ...packRoute(args), thesisIndex: null, repeatIndex: null };
+  return {
+    ...chosen,
+    // The GPA rule moved the thesis later than it would otherwise start.
+    gpaDelayed: Boolean(best && bestIgnoringGpa && best.thesisIndex !== bestIgnoringGpa.thesisIndex),
+    // Even the planned courses do not lift the GPA to 3.70 in time: shown with a warning, not hidden.
+    gpaUnreachable: !best,
+  };
 };
 
 const courseView = (course, impact, onDemand = new Set(), approval = new Set()) => ({
@@ -493,15 +636,17 @@ const courseView = (course, impact, onDemand = new Set(), approval = new Set()) 
   // Placed before a failed prerequisite is passed: needs the Advisor's approval.
   needsApproval: approval.has(String(course.id)),
   isThesis: Boolean(course.isThesis),
+  // Electives and the seminar: the student picks them later, so they carry no real course.
+  isPlaceholder: Boolean(course.isPlaceholder),
 });
 
 /** One route: its non-empty terms, the finish estimate and a rule self-check. */
-const buildRoute = (definition, { remaining, terms, allowances, semesters, impact, currentSemester }) => {
+const buildRoute = (definition, { remaining, terms, allowances, semesters, impact, currentSemester, gpaInfo = null }) => {
   // Summer rounds have their own fixed limit; the load factor only scales Winter and Spring.
   const limits = allowances.map((limit, index) =>
     terms[index].season === 'Summer' ? limit : Math.max(1, Math.floor(limit * definition.loadFactor))
   );
-  const { placedAt, byTerm, hours, onDemand, thesisIndex } = packWithThesis({
+  const { placedAt, byTerm, hours, onDemand, thesisIndex, repeatIndex, thesisGpa, gpaDelayed, gpaUnreachable } = packWithThesis({
     remaining,
     terms,
     limits,
@@ -510,8 +655,14 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     followsCurriculum: definition.followsCurriculum,
     useSummer: definition.useSummer || false,
     currentSemester,
+    gpaInfo,
+    alongside: definition.alongside ? { ...THESIS_ALONGSIDE } : null,
+    repeatThesis: Boolean(definition.repeatThesis),
   });
-  if (thesisIndex !== null) byTerm[thesisIndex] = [THESIS_COURSE];
+  // Courses the regulations allow beside the thesis stay in its semester.
+  if (thesisIndex !== null) byTerm[thesisIndex] = [THESIS_COURSE, ...byTerm[thesisIndex]];
+  if (repeatIndex != null) byTerm[repeatIndex] = [THESIS_REPEAT_COURSE];
+  const besideHours = thesisIndex !== null ? hours[thesisIndex] : 0;
 
   const needsApproval = new Set();
   if (definition.waive) {
@@ -551,9 +702,10 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
       round: term.round ?? null,
       semester: semesters[index],
       // The thesis semester is a full load, whatever the other courses add up to.
-      hours: index === thesisIndex ? limits[index] : hours[index],
-      limit: limits[index],
-      isThesis: index === thesisIndex,
+      // Courses beside the thesis come on top of that full load, as extra hours.
+      hours: index === thesisIndex ? limits[index] + hours[index] : index === repeatIndex ? limits[index] : hours[index],
+      limit: index === thesisIndex && definition.alongside ? Math.max(limits[index], MAX_SEMESTER_HOURS) : limits[index],
+      isThesis: index === thesisIndex || index === repeatIndex,
       // Under 60% of the regular load (the last term is excused: it is simply what is left).
       // 60% of the regular allowance: the least that counts as a full-time load (not for Summer rounds).
       minimumHours: term.season === 'Summer' ? null : Math.ceil(MIN_LOAD_SHARE * allowances[index]),
@@ -561,8 +713,12 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
         term.season !== 'Summer' &&
         index !== lastIndex &&
         index !== thesisIndex &&
+        index !== repeatIndex &&
         hours[index] < MIN_LOAD_SHARE * allowances[index],
-      courses: byTerm[index].map((course) => courseView(course, impact, onDemand, needsApproval)),
+      courses: byTerm[index].map((course) => ({
+        ...courseView(course, impact, onDemand, needsApproval),
+        besideThesis: index === thesisIndex && !course.isThesis,
+      })),
     }))
     .filter((term) => term.courses.length > 0);
 
@@ -594,6 +750,11 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     approvalCourses: routeTerms.flatMap((term) => term.courses.filter((course) => course.needsApproval).map((course) => course.code)),
     demandCourses: routeTerms.flatMap((term) => term.courses.filter((course) => course.summerDemand).map((course) => course.code)),
     hasThesis: thesisIndex !== null,
+    thesisTerm: thesisIndex !== null ? termName(terms[thesisIndex]) : null,
+    thesisGpa: thesisGpa != null ? Math.round(thesisGpa * 100) / 100 : null,
+    gpaDelayed: Boolean(gpaDelayed),
+    gpaUnreachable: Boolean(gpaUnreachable),
+    besideHours,
     unplaced: unplaced.map((course) => ({ id: String(course.id), code: course.code, name: course.name })),
     rulesCheck: { passed: validation.errors.length === 0, errors: validation.errors },
   };
@@ -654,15 +815,28 @@ const buildPriorities = (remaining, impact, repeatLimits = [], limit = 6) => {
  * `history` is `buildAcademicHistory`'s result; passing it in lets tests run
  * this without a database.
  */
-const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_LIMIT, now = new Date() }) => {
-  const remaining = history.remaining;
+const buildAcademicPath = ({
+  student,
+  history,
+  summerRoundLimit = SUMMER_ROUND_LIMIT,
+  now = new Date(),
+  // How many electives the student already has; null leaves electives and the seminar out of the plan.
+  electivesTaken = null,
+}) => {
+  const recordRemaining = history.remaining;
+  const remaining = [...recordRemaining, ...plannedExtras(electivesTaken)];
+  const gpaInfo = {
+    gpa: history.summary.gpa,
+    gradedHours: history.summary.gradedHours,
+    currentHours: history.summary.currentHours,
+  };
   const terms = termSequence(now);
   const allowances = creditLimitsFor({ student, terms, gpa: history.summary.gpa }).map((limit, index) =>
     terms[index].season === 'Summer' ? summerRoundLimit : limit
   );
   const semesters = termSemestersFor(terms, student.currentSemester);
   const impact = courseImpact(remaining);
-  const inputs = { remaining, terms, allowances, semesters, impact, currentSemester: student.currentSemester };
+  const inputs = { remaining, terms, allowances, semesters, impact, currentSemester: student.currentSemester, gpaInfo };
 
   const routes = remaining.length ? ROUTES.map((definition) => buildRoute(definition, inputs)) : [];
 
@@ -796,6 +970,41 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
     }
   }
 
+  // The thesis: courses beside it (a conditional shortcut) and a repeat (a conditional setback).
+  const isProbationNow = deriveAllowance({ student, gpa: history.summary.gpa }).isProbation;
+  if (fastestRoute?.hasThesis && fastestRoute.finishIndex != null) {
+    if (!isProbationNow) {
+      const beside = buildRoute(THESIS_ALONGSIDE_ROUTE, inputs);
+      if (beside.finishIndex !== null && beside.finishIndex < fastestRoute.finishIndex && beside.besideHours > 0) {
+        const codes = beside.terms
+          .flatMap((term) => term.courses.filter((course) => course.besideThesis).map((course) => course.code));
+        const fee = beside.besideHours * EXTRA_HOUR_FEE_LE;
+        beside.besideThesis = { courses: codes, extraHours: beside.besideHours, feeLE: fee };
+        beside.condition = {
+          kind: 'thesis',
+          badge: 'Extra hours',
+          title: 'Only if you take courses beside the thesis',
+          text: `This route assumes you write the thesis at the GUC in ${beside.thesisTerm} and take ${codes.join(', ')} beside it. The regulations allow at most 2 core courses, plus one German level and/or one humanity course, next to the thesis. The thesis is a full load, so those ${beside.besideHours} credit hours are charged as extra hours, about LE ${fee.toLocaleString('en-US')} at LE ${EXTRA_HOUR_FEE_LE.toLocaleString('en-US')} an hour (GUC price policy), and a semester may not go over ${MAX_SEMESTER_HOURS} hours. It is not possible with a thesis abroad.`,
+          short: 'Only works if you pay extra hours for courses beside the thesis.',
+        };
+        routes.push(beside);
+      }
+    }
+    if (student.currentSemester >= 6) {
+      const repeated = buildRoute(THESIS_REPEAT_ROUTE, inputs);
+      if (repeated.finishIndex !== null && repeated.finishIndex > fastestRoute.finishIndex) {
+        repeated.condition = {
+          kind: 'thesisRepeat',
+          badge: 'If thesis repeated',
+          title: 'Only if the thesis has to be repeated',
+          text: 'A thesis graded 5.0 (for example after four unexcused absences or a missed colloquium mark) may be repeated once, with a new topic, within a year. This route repeats it straight away, in the next Winter or Spring semester, which is another full-load semester. The regulations also let you repeat it after finishing the courses of the ninth and tenth semesters. You cannot graduate with a failed thesis.',
+          short: 'A setback scenario: shows what a failed thesis would cost.',
+        };
+        routes.push(repeated);
+      }
+    }
+  }
+
   // When lightening the load costs no time, the finish date is set by the
   // order courses must follow (and which season offers them), not by workload.
   const insights = [];
@@ -866,10 +1075,39 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
       `The fastest route would take you to semester ${fastest.totalSemesters}. Study may not run longer than the normal duration plus 65% (${MAX_SEMESTERS} semesters), so speak to your Advisor.`
     );
   }
+  const thesisRoute = fastestRoute?.hasThesis ? fastestRoute : null;
+  if (thesisRoute?.gpaDelayed) {
+    insights.push(
+      `Your cumulative GPA is ${history.summary.gpa.toFixed(2)}, and the thesis needs ${GRADUATION_GPA.toFixed(2)} or better. Assuming a B in each course you take before it, your GPA gets there only by ${thesisRoute.thesisTerm}, so the thesis (and your finish) moves to that semester.`
+    );
+  } else if (thesisRoute?.gpaUnreachable) {
+    insights.push(
+      `Your cumulative GPA is ${history.summary.gpa.toFixed(2)}. Even with a B in every course you still have to take, it would be about ${thesisRoute.thesisGpa?.toFixed(2)} when the thesis starts, above the ${GRADUATION_GPA.toFixed(2)} it needs. Speak to your Advisor about raising it, for example by repeating courses.`
+    );
+  }
   if (history.summary.gpa != null && history.summary.gpa > GRADUATION_GPA) {
     insights.push(
       `Your cumulative GPA is ${history.summary.gpa.toFixed(2)}. A cumulative GPA of ${GRADUATION_GPA.toFixed(2)} (D+) or better is required to graduate and to start the bachelor thesis, so raising it matters as much as finishing sooner.`
     );
+  }
+
+  // Thesis abroad: only a note, since it does not move the dates. The thesis semester is the same.
+  let thesis = null;
+  if (thesisRoute) {
+    const missing = [];
+    if (history.summary.gpa == null || history.summary.gpa > ABROAD_MAX_GPA) {
+      missing.push(`a cumulative GPA of ${ABROAD_MAX_GPA.toFixed(1)} or better (yours is ${history.summary.gpa == null ? 'not available' : history.summary.gpa.toFixed(2)})`);
+    }
+    if (remaining.some((course) => course.code === 'DE 404')) missing.push('German level 4 (DE 404)');
+    thesis = {
+      term: thesisRoute.thesisTerm,
+      abroad: { eligible: missing.length === 0, missing },
+    };
+    if (thesis.abroad.eligible) {
+      insights.push(
+        `You meet the usual conditions for writing the thesis abroad (GPA ${history.summary.gpa.toFixed(2)}, German level 4 passed or in progress), which would not change the semester. You would pay all costs yourself, including the visa and housing, and you could not take courses beside it. Apply through your Advisor; the other conditions are no disciplinary action and RPW passed. German level 4 must be passed before you go.`
+      );
+    }
   }
 
   const makeupNote = routes.some((route) => route.id.startsWith('makeup'))
@@ -888,7 +1126,7 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
       completedHours: history.summary.completedHours,
       currentHours: history.summary.currentHours,
       remainingHours: history.summary.remainingHours,
-      remainingCourses: remaining.length,
+      remainingCourses: recordRemaining.length,
       summerRoundLimit,
       retakes: remaining.filter((course) => course.isRetake).length,
       isProbation: deriveAllowance({ student, gpa: standing }).isProbation,
@@ -897,6 +1135,7 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
     recommendedRouteId,
     insights,
     routes,
+    thesis,
     repeatLimits,
     priorities: buildPriorities(remaining, impact, repeatLimits),
     assumptions: [
@@ -904,8 +1143,13 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
       'Courses you are taking this semester are assumed to be passed.',
       'Each semester is limited by your credit-hour allowance, which is lower on probation.',
       `Summer has two rounds, each limited to ${summerRoundLimit} credit hours and ${SUMMER_ROUND_MAX_COURSES} courses, and no financial aid or scholarship applies to Summer courses. Only the "Fastest with Summer" route uses them.`,
-      'The bachelor thesis is planned as one full-load Winter or Spring semester, from semester 8, once you are eligible. Courses beside it would cost extra hours and are not planned. A student already in semester 8 is taken to be writing it now.',
-      'Electives, the seminar and the compulsory internship (at least 6 weeks, in the Summer recess) are not planned here.',
+      `The bachelor thesis is planned as one full-load Winter or Spring semester, from semester 8, once you are eligible, and it needs a cumulative GPA of ${GRADUATION_GPA.toFixed(2)} or better. Because a future GPA cannot be known, every course still to come is assumed to earn a B (2.0), and the thesis waits if that is not enough. A student already in semester 8 is taken to be writing it now.`,
+      ...(Number.isInteger(electivesTaken)
+        ? [
+            `Four electives and the seminar come from the curriculum sheet, not from the course catalogue. They are planned as placeholders you choose later (${ELECTIVE_HOURS} hours each for electives, ${SEMINAR_HOURS} for the seminar), and electives you already have are subtracted. They are not part of the remaining courses and hours counted from your record.`,
+          ]
+        : ['Electives and the seminar are not planned here.']),
+      'The compulsory internship (at least 3 months for MET, in the Summer recess) is not planned here.',
       ...makeupNote,
       'Dates are estimates. Real offerings and seat availability can still move them.',
     ],
@@ -913,13 +1157,21 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
 };
 
 const loadAcademicPath = async (student, now = new Date()) => {
-  const [history, plan] = await Promise.all([
+  const [history, plan, taken] = await Promise.all([
     buildAcademicHistory(student),
     GraduationPlan.exists({ student: student._id, status: 'Accepted' }),
+    // Electives are left out of the history, so they are counted separately: passed or in progress.
+    CourseRecord.find({ student: student._id, $or: [{ status: 'In Progress' }, { grade: { $ne: 'F' } }] })
+      .populate('course', 'courseType')
+      .lean(),
   ]);
+  const electivesTaken = new Set(
+    taken.filter((row) => row.course?.courseType === 'Elective').map((row) => String(row.course._id))
+  ).size;
   return buildAcademicPath({
     student,
     history,
+    electivesTaken,
     summerRoundLimit: plan ? SUMMER_ROUND_LIMIT_WITH_PLAN : SUMMER_ROUND_LIMIT,
     now,
   });

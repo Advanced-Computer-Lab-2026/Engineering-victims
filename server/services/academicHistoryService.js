@@ -93,6 +93,7 @@ const buildAcademicHistory = async (student) => {
   return {
     summary: {
       gpa,
+      gradedHours,
       completedHours,
       currentHours,
       remainingHours: remaining.reduce((sum, course) => sum + course.creditHours, 0),

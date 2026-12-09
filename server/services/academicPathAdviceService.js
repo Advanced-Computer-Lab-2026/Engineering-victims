@@ -23,7 +23,7 @@ const text = (max = TEXT_LIMIT) => z.string().trim().min(1).max(max);
 
 const geminiAnswerSchema = z.object({
   headline: text(HEADLINE_LIMIT),
-  routes: z.array(z.object({ id: z.string(), summary: text(), tradeoff: text() })).max(6),
+  routes: z.array(z.object({ id: z.string(), summary: text(), tradeoff: text() })).max(12),
   priorities: z.array(z.object({ code: z.string(), why: text() })).max(10),
   watchOuts: z.array(text()).max(5),
 });
@@ -162,7 +162,7 @@ const buildPrompt = (path) =>
     '- Use only the course codes, route ids, dates and numbers in the data. Never invent a course, grade, date, rule or route.',
     '- Grades use the German scale: 0.7 is the best, 5.0 is a fail, and a higher GPA is worse.',
     '- Write one entry in "routes" for every route id, and one entry in "priorities" for every priority course.',
-    '- "summary" is at most two sentences and 40 words: when the route finishes (and the best case, if it has one) and what the student takes first. Do not repeat the route\'s condition, hour limits, fees or rules; the page already shows them in a notice.',
+    '- "summary" is at most two sentences and 40 words: when the route finishes (and the best case, if it has one) and the first one or two courses they take (when a semester holds "Thesis", call it "the thesis semester" and never say they take Thesis first). Do not repeat the route\'s condition, hour limits, fees or rules; the page already shows them in a notice.',
     '- "tradeoff" says what the student gives up or risks on that route (one sentence).',
     '- Each "why" explains in one or two sentences why that course goes first, using only its facts.',
     `- "headline" is ONE sentence of at most 30 words recommending the route with id "${path.recommendedRouteId}" and why. Leave Summer and makeup possibilities out of it; they belong in the route summaries or in watchOuts.`,
@@ -170,6 +170,7 @@ const buildPrompt = (path) =>
     '- If a route has a bestCase, give its likely date (expectedFinish) and its best-case date, and name the coursesNeedingEnoughRegistrations. Never present the best case as certain.',
     '- A route with a non-null condition only works if that condition holds. State the condition briefly in its summary, and never recommend that route.',
     '- "watchOuts" lists at most three risks that are specific to THIS student, such as probation, a retake, or an insight above. Do not repeat general rules the page already explains (Summer fees and limits, courses offered once a year). Use an empty list if there are none.',
+    '- "Elective 1" to "Elective 4" and "Seminar" are placeholders the student chooses later; "Thesis" is the full-load bachelor thesis semester. Treat them as courses to schedule, not as named courses.',
     '- Say "semester", never "term". A Summer round is a "Summer round", not a semester.',
     '- Address the student as "you". Plain, calm tone. No emoji, no markdown.',
     '',

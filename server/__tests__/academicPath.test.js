@@ -52,7 +52,7 @@ const remainingFrom = (semester, { major = 'Computer Science', failed = [], summ
   }));
 };
 
-const pathFor = ({ semester, standing = 'Good Standing', gpa = 1.8, failed = [], major, summer = {}, summerRoundLimit, completed, now = NOW } = {}) => {
+const pathFor = ({ semester, standing = 'Good Standing', gpa = 1.8, failed = [], major, summer = {}, summerRoundLimit, completed, now = NOW, electivesTaken, gradedHours } = {}) => {
   const remaining = remainingFrom(semester, { failed, major, summer });
   return buildAcademicPath({
     student: { major: major ?? 'Computer Science', currentSemester: semester - 1, academicStanding: standing },
@@ -61,6 +61,7 @@ const pathFor = ({ semester, standing = 'Good Standing', gpa = 1.8, failed = [],
       completed,
       summary: {
         gpa,
+        gradedHours,
         completedHours: 100,
         currentHours: 0,
         remainingHours: remaining.reduce((s, c) => s + c.creditHours, 0),
@@ -68,6 +69,7 @@ const pathFor = ({ semester, standing = 'Good Standing', gpa = 1.8, failed = [],
     },
     summerRoundLimit,
     now,
+    electivesTaken,
   });
 };
 
@@ -306,9 +308,11 @@ describe('summer rounds', () => {
 describe('bachelor thesis semester', () => {
   const path = pathFor({ semester: 5, failed: ['CSEN 301'] });
   const thesisTerm = (route) => route.terms.find((t) => t.isThesis);
+  // The thesis shortcut and setback routes change the thesis semester on purpose and are tested below.
+  const plain = (routes) => routes.filter((route) => !route.id.startsWith('thesis'));
 
   it('reserves exactly one full-load Winter or Spring semester, numbered 8 or later, on every route', () => {
-    path.routes.forEach((route) => {
+    plain(path.routes).forEach((route) => {
       const terms = route.terms.filter((t) => t.isThesis);
       expect(terms).toHaveLength(1);
       expect(terms[0].season).not.toBe('Summer');
@@ -319,7 +323,7 @@ describe('bachelor thesis semester', () => {
   });
 
   it('puts no other course beside the thesis, and does not call it a light semester or the busiest one', () => {
-    path.routes.forEach((route) => {
+    plain(path.routes).forEach((route) => {
       const term = thesisTerm(route);
       expect(term.courses).toHaveLength(1);
       expect(term.belowMinimum).toBe(false);
@@ -441,7 +445,7 @@ describe('study regulations', () => {
     const path = pathFor({ semester: 3, failed: ['CSEN 301'], summer: { 'CSEN 301': [1] } });
     const summer = path.routes.find((r) => r.id === 'summer');
     expect(summer.condition.text).toMatch(/internship/);
-    expect(path.assumptions.join(' ')).toMatch(/internship.*are not planned here/);
+    expect(path.assumptions.join(' ')).toMatch(/internship.*is not planned here/);
   });
 
   it('tells a probation student about the two-semester recovery period', () => {
@@ -679,7 +683,7 @@ describe('makeup exam route', () => {
 
   it('adds no makeup route when nothing qualifies', () => {
     const none = pathFor({ semester: 7, failed: ['DMET 502'], completed: [failedIn('2025/2026 Winter')] });
-    expect(none.routes.map((r) => r.id)).toEqual(['fastest', 'balanced', 'curriculum', 'summer']);
+    expect(none.routes.map((r) => r.id).filter((id) => !id.startsWith('thesis'))).toEqual(['fastest', 'balanced', 'curriculum', 'summer']);
   });
 });
 
@@ -974,5 +978,159 @@ describe('gemini client', () => {
     await expect(
       generateJson({ prompt: 'x', schema: {}, env, fetchImpl: reply({ candidates: [{ content: { parts: [{ text: 'nope' }] } }] }) })
     ).rejects.toMatchObject({ code: 'bad_json' });
+  });
+});
+
+describe('electives and the seminar', () => {
+  const codes = (route) => route.terms.flatMap((t) => t.courses.map((c) => c.code));
+
+  it('plans nothing extra when the elective count is unknown', () => {
+    const path = pathFor({ semester: 5 });
+    expect(codes(path.routes[0]).some((code) => /^Elective|^Seminar/.test(code))).toBe(false);
+    expect(path.assumptions.join(' ')).toMatch(/Electives and the seminar are not planned/);
+  });
+
+  it('adds four electives and the seminar as placeholders on every route, and still passes the plan rules', () => {
+    const path = pathFor({ semester: 5, electivesTaken: 0 });
+    path.routes.forEach((route) => {
+      const extras = route.terms.flatMap((t) => t.courses.filter((c) => c.isPlaceholder));
+      expect(extras.map((c) => c.code).sort()).toEqual(['Elective 1', 'Elective 2', 'Elective 3', 'Elective 4', 'Seminar']);
+      expect(extras.filter((c) => /Elective/.test(c.code)).every((c) => c.creditHours === 4)).toBe(true);
+      expect(extras.find((c) => c.code === 'Seminar').creditHours).toBe(2);
+      expect(route.rulesCheck).toEqual({ passed: true, errors: [] });
+    });
+  });
+
+  it('puts the seminar in a Spring semester', () => {
+    const path = pathFor({ semester: 5, electivesTaken: 0 });
+    path.routes.forEach((route) => {
+      const term = route.terms.find((t) => t.courses.some((c) => c.code === 'Seminar'));
+      expect(term.season).toBe('Spring');
+    });
+  });
+
+  it('subtracts the electives the student already has', () => {
+    const three = pathFor({ semester: 5, electivesTaken: 3 });
+    expect(codes(three.routes[0]).filter((code) => /^Elective/.test(code))).toEqual(['Elective 4']);
+    const four = pathFor({ semester: 5, electivesTaken: 4 });
+    expect(codes(four.routes[0]).filter((code) => /^Elective/.test(code))).toEqual([]);
+    expect(codes(four.routes[0])).toContain('Seminar');
+  });
+
+  it('never makes a route finish earlier, and leaves the counts taken from the record alone', () => {
+    const without = pathFor({ semester: 5 });
+    const withExtras = pathFor({ semester: 5, electivesTaken: 0 });
+    withExtras.routes.forEach((route, index) => expect(route.finishIndex).toBeGreaterThanOrEqual(without.routes[index].finishIndex));
+    expect(withExtras.summary.remainingCourses).toBe(without.summary.remainingCourses);
+    expect(withExtras.assumptions.join(' ')).toMatch(/Four electives and the seminar/);
+  });
+});
+
+describe('the GPA needed for the thesis', () => {
+  it('does not move the thesis for a student at or under 3.70', () => {
+    const path = pathFor({ semester: 7, gpa: 3.5, gradedHours: 150 });
+    const fastest = path.routes.find((r) => r.id === 'fastest');
+    expect(fastest.gpaDelayed).toBe(false);
+    expect(fastest.gpaUnreachable).toBe(false);
+  });
+
+  it('waits for the GPA when that gets the student there later, and says so', () => {
+    const ok = pathFor({ semester: 7, gpa: 3.9, gradedHours: 150 });
+    const late = pathFor({ semester: 7, gpa: 4.1, gradedHours: 150 });
+    const fastestOk = ok.routes.find((r) => r.id === 'fastest');
+    const fastestLate = late.routes.find((r) => r.id === 'fastest');
+    expect(fastestLate.gpaDelayed).toBe(true);
+    expect(fastestLate.finishIndex).toBeGreaterThan(fastestOk.finishIndex);
+    expect(fastestLate.thesisGpa).toBeLessThanOrEqual(GRADUATION_GPA);
+    expect(late.insights.join(' ')).toMatch(/assuming a B/i);
+  });
+
+  it('keeps the thesis in the plan with a warning when no planned course can lift the GPA enough', () => {
+    const path = pathFor({ semester: 7, gpa: 4.6, gradedHours: 150 });
+    const fastest = path.routes.find((r) => r.id === 'fastest');
+    expect(fastest.hasThesis).toBe(true);
+    expect(fastest.gpaUnreachable).toBe(true);
+    expect(path.insights.join(' ')).toMatch(/Even with a B in every course/);
+  });
+
+  it('states the assumed B in the assumptions', () => {
+    expect(pathFor({ semester: 5 }).assumptions.join(' ')).toMatch(/earn a B \(2\.0\)/);
+  });
+});
+
+describe('courses beside the thesis', () => {
+  const path = pathFor({ semester: 7, electivesTaken: 0 });
+  const route = path.routes.find((r) => r.id === 'thesisAlongside');
+  const fastest = path.routes.find((r) => r.id === 'fastest');
+
+  it('is a conditional route that finishes strictly earlier than the fastest one', () => {
+    expect(route).toBeTruthy();
+    expect(route.conditional).toBe(true);
+    expect(route.condition.kind).toBe('thesis');
+    expect(route.finishIndex).toBeLessThan(fastest.finishIndex);
+    expect(path.recommendedRouteId).not.toBe('thesisAlongside');
+  });
+
+  it('takes at most 2 core courses and a German or humanity course beside the thesis, within 34 hours', () => {
+    const term = route.terms.find((t) => t.isThesis);
+    const beside = term.courses.filter((c) => c.besideThesis);
+    expect(beside.length).toBeGreaterThan(0);
+    const type = (code) => COURSES.find((c) => c.code === code)?.courseType;
+    const humanities = beside.filter((c) => type(c.code) === 'Huma' || c.code === 'MNGT 601');
+    expect(beside.length - humanities.length).toBeLessThanOrEqual(2);
+    expect(humanities.length).toBeLessThanOrEqual(2);
+    expect(term.hours).toBeLessThanOrEqual(34);
+  });
+
+  it('prices every course beside the thesis as extra hours', () => {
+    expect(route.besideThesis.extraHours).toBe(route.terms.find((t) => t.isThesis).courses.filter((c) => c.besideThesis).reduce((s, c) => s + c.creditHours, 0));
+    expect(route.besideThesis.feeLE).toBe(route.besideThesis.extraHours * 5300);
+    expect(route.rulesCheck).toEqual({ passed: true, errors: [] });
+  });
+
+  it('is not offered on probation, where extra hours are not allowed', () => {
+    const probation = pathFor({ semester: 7, electivesTaken: 0, standing: 'Probation', gpa: 3.9 });
+    expect(probation.routes.find((r) => r.id === 'thesisAlongside')).toBeUndefined();
+  });
+
+  it('keeps the plain routes free of courses beside the thesis', () => {
+    path.routes
+      .filter((r) => !r.id.startsWith('thesis'))
+      .forEach((r) => expect(r.terms.find((t) => t.isThesis).courses).toHaveLength(1));
+  });
+});
+
+describe('a repeated thesis', () => {
+  it('shows a setback route that adds one more full-load semester and finishes later', () => {
+    const path = pathFor({ semester: 7, electivesTaken: 0 });
+    const repeat = path.routes.find((r) => r.id === 'thesisRepeat');
+    const fastest = path.routes.find((r) => r.id === 'fastest');
+    expect(repeat.conditional).toBe(true);
+    expect(repeat.condition.kind).toBe('thesisRepeat');
+    expect(repeat.finishIndex).toBeGreaterThan(fastest.finishIndex);
+    const thesisTerms = repeat.terms.filter((t) => t.isThesis);
+    expect(thesisTerms.map((t) => t.courses.map((c) => c.code))).toEqual([['Thesis'], ['Thesis (repeat)']]);
+    expect(thesisTerms.every((t) => t.season !== 'Summer' && t.belowMinimum === false)).toBe(true);
+    expect(path.recommendedRouteId).not.toBe('thesisRepeat');
+  });
+
+  it('is left out for students still far from the thesis', () => {
+    const early = pathFor({ semester: 3, electivesTaken: 0 });
+    expect(early.routes.find((r) => r.id === 'thesisRepeat')).toBeUndefined();
+  });
+});
+
+describe('the thesis abroad', () => {
+  it('mentions it, without moving any date, for a student who meets the conditions', () => {
+    const path = pathFor({ semester: 7, gpa: 1.8, electivesTaken: 0 });
+    expect(path.thesis.abroad.eligible).toBe(true);
+    expect(path.insights.join(' ')).toMatch(/thesis abroad/);
+  });
+
+  it('says what is missing when the GPA is above 2.5', () => {
+    const path = pathFor({ semester: 7, gpa: 3.0, electivesTaken: 0 });
+    expect(path.thesis.abroad.eligible).toBe(false);
+    expect(path.thesis.abroad.missing.join(' ')).toMatch(/2\.5/);
+    expect(path.insights.join(' ')).not.toMatch(/thesis abroad/);
   });
 });

@@ -13,6 +13,7 @@ const mongoose = require('mongoose');
 const request = require('supertest');
 const Student = require('../models/Student');
 const GraduationPlan = require('../models/GraduationPlan');
+const CourseRecord = require('../models/CourseRecord');
 const User = require('../models/User');
 const { buildAcademicHistory } = require('../services/academicHistoryService');
 const routes = require('../routes/academicPathRoutes');
@@ -47,6 +48,7 @@ describe('GET /api/academic-path/me', () => {
     jest.spyOn(User, 'findById').mockReturnValue(userQuery({ email: student.email }));
     jest.spyOn(Student, 'findOne').mockResolvedValue(student);
     jest.spyOn(GraduationPlan, 'exists').mockResolvedValue(null);
+    jest.spyOn(CourseRecord, 'find').mockReturnValue({ populate: () => ({ lean: () => Promise.resolve([]) }) });
     buildAcademicHistory.mockResolvedValue({
       summary: { gpa: 1.9, completedHours: 90, currentHours: 0, remainingHours: 4 },
       remaining: [
@@ -66,6 +68,7 @@ describe('GET /api/academic-path/me', () => {
     jest.spyOn(User, 'findById').mockReturnValue(userQuery({ email: 'p@student.guc.edu.eg' }));
     jest.spyOn(Student, 'findOne').mockResolvedValue(student);
     const exists = jest.spyOn(GraduationPlan, 'exists').mockResolvedValue({ _id: oid() });
+    jest.spyOn(CourseRecord, 'find').mockReturnValue({ populate: () => ({ lean: () => Promise.resolve([]) }) });
     buildAcademicHistory.mockResolvedValue({
       summary: { gpa: 1.9, completedHours: 90, currentHours: 0, remainingHours: 4 },
       remaining: [],
