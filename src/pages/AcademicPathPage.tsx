@@ -393,6 +393,11 @@ const AcademicPathPage: React.FC = () => {
                           Needs enough registrations
                         </Badge>
                       )}
+                      {course.needsApproval && (
+                        <Badge tone="amber" dot>
+                          Needs Advisor approval
+                        </Badge>
+                      )}
                       <span className="text-caption tabular-nums text-on-surface-variant">{course.creditHours} hrs</span>
                     </span>
                   </li>

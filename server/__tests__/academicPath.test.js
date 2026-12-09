@@ -379,6 +379,121 @@ describe('study regulations', () => {
   });
 });
 
+describe('advisor exception for a failed prerequisite', () => {
+  /**
+   * A student like Ziad: the current semester is in progress, everything older
+   * is passed except one failed course and the courses that depend on it, so
+   * the failed course (not the workload) sets the finish date.
+   */
+  const stuckBehind = (failedCode, { inProgressSemester = 5 } = {}) => {
+    const required = COURSES.filter((c) => c.courseType !== 'Elective' && c.majors.includes('Computer Science'));
+    const blocked = new Set([failedCode]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      required.forEach((c) => {
+        if (!blocked.has(c.code) && c.prerequisites.some((code) => blocked.has(code))) {
+          blocked.add(c.code);
+          grew = true;
+        }
+      });
+    }
+    const owed = required.filter((c) => c.recommendedSemester > inProgressSemester || blocked.has(c.code));
+    const remaining = owed.map((c) => ({
+      id: c.code, code: c.code, name: c.name, creditHours: c.creditHours,
+      recommendedSemester: c.recommendedSemester, offeringSeasons: c.offeringSeasons, summerRounds: [],
+      isRetake: c.code === failedCode,
+      prerequisites: c.prerequisites.map((code) => ({
+        id: code, code, name: code, passed: !owed.some((o) => o.code === code),
+      })),
+    }));
+    return buildAcademicPath({
+      student: { major: 'Computer Science', currentSemester: inProgressSemester, academicStanding: 'Good Standing' },
+      history: { remaining, summary: { gpa: 1.8, completedHours: 90, currentHours: 24, remainingHours: 60 } },
+      now: NOW,
+    });
+  };
+  const path = stuckBehind('CSEN 301');
+  const fastest = path.routes.find((r) => r.id === 'fastest');
+  const exception = path.routes.find((r) => r.id === 'exception');
+
+  it('adds a conditional route that finishes strictly earlier and passes the rules', () => {
+    expect(exception).toBeDefined();
+    expect(exception.conditional).toBe(true);
+    expect(exception.condition.kind).toBe('exception');
+    expect(exception.finishIndex).toBeLessThan(fastest.finishIndex);
+    expect(exception.rulesCheck).toEqual({ passed: true, errors: [] });
+    expect(path.recommendedRouteId).not.toBe('exception');
+  });
+
+  it('still places the failed course itself, and names it in the notice', () => {
+    const placed = exception.terms.flatMap((t) => t.courses.map((c) => c.code));
+    expect(placed).toContain('CSEN 301');
+    expect(exception.exception.retakes.map((c) => c.code)).toEqual(['CSEN 301']);
+    expect(exception.condition.text).toMatch(/at least D/);
+    expect(exception.condition.text).toMatch(/within one year/);
+  });
+
+  it('flags exactly the courses that start before the failed one is passed', () => {
+    const termOf = new Map();
+    exception.terms.forEach((t, index) => t.courses.forEach((c) => termOf.set(c.code, { index, course: c })));
+    const retakeAt = termOf.get('CSEN 301').index;
+    const flagged = [...termOf].filter(([, v]) => v.course.needsApproval).map(([code]) => code);
+    expect(flagged.length).toBeGreaterThan(0);
+    expect(exception.approvalCourses).toEqual(flagged);
+    flagged.forEach((code) => expect(termOf.get(code).index).toBeLessThanOrEqual(retakeAt));
+    // A course that needs nothing from CSEN 301 is never flagged.
+    const unrelated = [...termOf.values()].find((v) => !v.course.needsApproval && v.course.code !== 'CSEN 301');
+    expect(unrelated.course.needsApproval).toBe(false);
+  });
+
+  it('gives the other routes no approval marks', () => {
+    path.routes
+      .filter((r) => r.id !== 'exception')
+      .forEach((r) => r.terms.forEach((t) => t.courses.forEach((c) => expect(c.needsApproval).toBe(false))));
+  });
+
+  it('says so in the insights', () => {
+    expect(path.insights.join(' ')).toMatch(/lets you take .* before you pass CSEN 301/);
+  });
+
+  it('adds nothing when no failed course holds another one up', () => {
+    // CSEN 703 is a semester-7 course that nothing depends on.
+    expect(stuckBehind('CSEN 703').routes.map((r) => r.id)).not.toContain('exception');
+    expect(pathFor({ semester: 5 }).routes.map((r) => r.id)).not.toContain('exception');
+  });
+});
+
+describe('repeat limit', () => {
+  const attempt = (term, code = 'CSEN 301', grade = 'F') => ({
+    course: { id: code, code }, grade, passed: grade !== 'F', term, semester: 3,
+  });
+  const limits = (completed) => pathFor({ semester: 5, failed: ['CSEN 301'], completed }).repeatLimits;
+
+  it('says nothing about a course failed once (two repeats left)', () => {
+    expect(limits([attempt('2024/2025 Winter')])).toEqual([]);
+  });
+
+  it('warns when only one repeat is left', () => {
+    const [entry] = limits([attempt('2024/2025 Winter'), attempt('2025/2026 Winter')]);
+    expect(entry).toMatchObject({ code: 'CSEN 301', failedAttempts: 2, repeatsLeft: 1 });
+    const path = pathFor({ semester: 5, failed: ['CSEN 301'], completed: [attempt('2024/2025 Winter'), attempt('2025/2026 Winter')] });
+    expect(path.insights.join(' ')).toMatch(/CSEN 301 has been failed 2 times, so this is your last repeat/);
+    expect(path.priorities.find((p) => p.code === 'CSEN 301').reasons.join(' ')).toMatch(/only 1 repeat is left/);
+  });
+
+  it('warns when no repeat is left', () => {
+    const three = [attempt('2023/2024 Winter'), attempt('2024/2025 Winter'), attempt('2025/2026 Winter')];
+    expect(limits(three)[0]).toMatchObject({ failedAttempts: 3, repeatsLeft: 0 });
+    const path = pathFor({ semester: 5, failed: ['CSEN 301'], completed: three });
+    expect(path.insights.join(' ')).toMatch(/no repeats left for CSEN 301/);
+    expect(path.priorities.find((p) => p.code === 'CSEN 301').reasons.join(' ')).toMatch(/no repeats left/);
+  });
+
+  it('does not count makeup attempts as repeats', () => {
+    expect(limits([attempt('2024/2025 Winter'), attempt('2024/2025 First Makeup')])).toEqual([]);
+  });
+});
+
 describe('makeup exam route', () => {
   /** One failed attempt of `code`, in the given term. */
   const failedIn = (term, code = 'DMET 502') => ({

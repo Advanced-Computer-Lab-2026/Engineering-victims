@@ -1042,6 +1042,8 @@ export interface AcademicPathCourse {
   unlocks: number;
   /** In a Summer round that does not usually run it, so it needs enough students to register. */
   summerDemand: boolean;
+  /** Placed before a failed prerequisite is passed, so it needs the Advisor's approval. */
+  needsApproval: boolean;
 }
 
 export interface AcademicPathTerm {
@@ -1061,18 +1063,21 @@ export interface AcademicPathTerm {
 }
 
 export interface AcademicPathRoute {
-  id: 'fastest' | 'balanced' | 'curriculum' | 'summer' | 'makeup' | 'makeup2';
+  id: 'fastest' | 'balanced' | 'curriculum' | 'summer' | 'makeup' | 'makeup2' | 'exception';
   label: string;
   description: string;
   /** True when the route only works if something outside the student's control happens. */
   conditional: boolean;
   /** What the route depends on, in words the student can read. Null for the guaranteed routes. */
-  condition: { kind: 'summer' | 'makeup'; badge: string; title: string; text: string; short: string } | null;
+  condition: { kind: 'summer' | 'makeup' | 'exception'; badge: string; title: string; text: string; short: string } | null;
   /** The failed courses a makeup exam would clear, and what the exams cost (LE). */
   makeupCourses?: Array<{ id: string; code: string; name: string }>;
   makeupFeeLE?: number;
   /** Courses placed in a Summer round that only opens them if enough students register. */
   demandCourses: string[];
+  /** Courses that start before a failed prerequisite is passed (the exception route). */
+  approvalCourses: string[];
+  exception?: { retakes: Array<{ id: string; code: string; name: string }>; courses: string[] };
   /**
    * Summer route only: the same route if courses may also go in the other
    * Summer round. Present only when it finishes strictly earlier.
@@ -1143,6 +1148,8 @@ export interface AcademicPathResponse {
     isProbation: boolean;
   };
   routes: AcademicPathRoute[];
+  /** Failed courses with one repeat left, or none, under the repeat limit. */
+  repeatLimits: Array<{ id: string; code: string; name: string; failedAttempts: number; repeatsLeft: number }>;
   priorities: AcademicPathPriority[];
   assumptions: string[];
   advice: AcademicPathAdvice;

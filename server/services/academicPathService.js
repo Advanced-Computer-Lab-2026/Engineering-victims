@@ -102,6 +102,31 @@ const ROUTES = [
 // The same route when courses may also go in the other round, if enough students register.
 const SUMMER_BEST_CASE = { ...ROUTES.find((route) => route.id === 'summer'), useSummer: 'demand' };
 
+/**
+ * General Study Regulations, "Prerequisites / Co-requisites": with academic
+ * advising, a student who failed a prerequisite may attend the advanced course
+ * anyway if the coursework mark was passing (at least D). So this route lets
+ * the courses that wait on a failed course start before it is passed. The
+ * failed course itself still has to be passed.
+ */
+const EXCEPTION_ROUTE = {
+  id: 'exception',
+  label: 'If your Advisor approves',
+  description:
+    'The fastest route, with the courses that wait on a failed course allowed to start before you pass it.',
+  loadFactor: 1,
+  followsCurriculum: false,
+  waive: true,
+  conditional: true,
+};
+
+/**
+ * Regulations: after failing a course a student may repeat it at most 2 more
+ * times, so a course gets 3 attempts in all. Makeup exams are a separate chance
+ * and are not counted here.
+ */
+const MAX_REPEATS = 2;
+
 const MAKEUP_ROUTE = {
   id: 'makeup',
   label: 'If you pass the makeup exam',
@@ -182,6 +207,44 @@ const makeupCandidates = (history, now = new Date()) => {
     const held = parsed && makeupTermAfter(parsed);
     return Boolean(held) && held.season === upcoming.season && held.academicYear === upcoming.academicYear;
   });
+};
+
+/** The same courses, with a failed prerequisite no longer blocking the courses that need it. */
+const waivePrerequisites = (remaining, retakeIds) =>
+  remaining.map((course) => ({
+    ...course,
+    prerequisites: (course.prerequisites ?? []).map((prerequisite) =>
+      retakeIds.has(String(prerequisite.id)) ? { ...prerequisite, passed: true, waived: true } : prerequisite
+    ),
+  }));
+
+/**
+ * How many repeats of each failed course are left. Only the ones close to the
+ * limit are returned: one repeat left, or none.
+ */
+const repeatLimitsFor = (history) => {
+  const failedTries = new Map();
+  (history.completed ?? []).forEach((row) => {
+    const parsed = parseTerm(row.term);
+    // A makeup attempt is a separate chance, not a repeat of the course.
+    if (row.passed || (parsed && /Makeup/.test(parsed.session))) return;
+    const id = String(row.course.id);
+    failedTries.set(id, (failedTries.get(id) ?? 0) + 1);
+  });
+
+  return history.remaining
+    .filter((course) => course.isRetake)
+    .map((course) => {
+      const failed = Math.max(1, failedTries.get(String(course.id)) ?? 1);
+      return {
+        id: String(course.id),
+        code: course.code,
+        name: course.name,
+        failedAttempts: failed,
+        repeatsLeft: Math.max(0, 1 + MAX_REPEATS - failed),
+      };
+    })
+    .filter((entry) => entry.repeatsLeft <= 1);
 };
 
 /** The remaining courses if the makeup exam clears `candidates`: they stop being owed, and their dependants stop waiting. */
@@ -350,7 +413,7 @@ const packRoute = ({ remaining, terms, limits, semesters, impact, followsCurricu
   return { placedAt, byTerm, hours, onDemand };
 };
 
-const courseView = (course, impact, onDemand = new Set()) => ({
+const courseView = (course, impact, onDemand = new Set(), approval = new Set()) => ({
   id: String(course.id),
   code: course.code,
   name: course.name,
@@ -359,6 +422,8 @@ const courseView = (course, impact, onDemand = new Set()) => ({
   unlocks: impact.get(String(course.id))?.unlocks ?? 0,
   // Placed in a Summer round that does not usually run it: needs enough registrations.
   summerDemand: onDemand.has(String(course.id)),
+  // Placed before a failed prerequisite is passed: needs the Advisor's approval.
+  needsApproval: approval.has(String(course.id)),
 });
 
 /** One route: its non-empty terms, the finish estimate and a rule self-check. */
@@ -376,6 +441,19 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     followsCurriculum: definition.followsCurriculum,
     useSummer: definition.useSummer || false,
   });
+
+  const needsApproval = new Set();
+  if (definition.waive) {
+    const byId = new Map(remaining.map((course) => [String(course.id), course]));
+    placedAt.forEach((index, id) => {
+      (byId.get(id).prerequisites ?? []).forEach((prerequisite) => {
+        if (!prerequisite.waived) return;
+        const retakeAt = placedAt.get(String(prerequisite.id));
+        // Same semester or earlier: the failed course is not yet passed when this one starts.
+        if (retakeAt === undefined || retakeAt >= index) needsApproval.add(id);
+      });
+    });
+  }
 
   const unplaced = remaining.filter((course) => !placedAt.has(String(course.id)));
   const lastIndex = byTerm.reduce((last, courses, index) => (courses.length ? index : last), -1);
@@ -407,7 +485,7 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
       // 60% of the regular allowance: the least that counts as a full-time load (not for Summer rounds).
       minimumHours: term.season === 'Summer' ? null : Math.ceil(MIN_LOAD_SHARE * allowances[index]),
       belowMinimum: term.season !== 'Summer' && index !== lastIndex && hours[index] < MIN_LOAD_SHARE * allowances[index],
-      courses: byTerm[index].map((course) => courseView(course, impact, onDemand)),
+      courses: byTerm[index].map((course) => courseView(course, impact, onDemand, needsApproval)),
     }))
     .filter((term) => term.courses.length > 0);
 
@@ -436,6 +514,7 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
     expectedFinish: finishTerm ? finishLabel(finishTerm) : null,
     finishIndex: finishTerm ? lastIndex : null,
     condition: null,
+    approvalCourses: routeTerms.flatMap((term) => term.courses.filter((course) => course.needsApproval).map((course) => course.code)),
     demandCourses: routeTerms.flatMap((term) => term.courses.filter((course) => course.summerDemand).map((course) => course.code)),
     unplaced: unplaced.map((course) => ({ id: String(course.id), code: course.code, name: course.name })),
     rulesCheck: { passed: validation.errors.length === 0, errors: validation.errors },
@@ -446,13 +525,22 @@ const buildRoute = (definition, { remaining, terms, allowances, semesters, impac
  * The courses to put first, with the facts that make them urgent. The reasons
  * are plain facts computed here; the advice layer only rephrases them.
  */
-const buildPriorities = (remaining, impact, limit = 6) => {
+const buildPriorities = (remaining, impact, repeatLimits = [], limit = 6) => {
+  const limitFor = new Map(repeatLimits.map((entry) => [entry.id, entry]));
   const ranked = [...remaining].sort(comparePriority(impact));
   return ranked
     .map((course) => {
       const { chain, unlocks } = impact.get(String(course.id));
       const reasons = [];
       if (course.isRetake) reasons.push('Failed before, so it must be retaken.');
+      const repeat = limitFor.get(String(course.id));
+      if (repeat) {
+        reasons.push(
+          repeat.repeatsLeft === 0
+            ? 'You have no repeats left for it under the study regulations, so speak to your Advisor now.'
+            : `You have already failed it ${repeat.failedAttempts} times and only 1 repeat is left, so make this attempt count.`
+        );
+      }
       if (unlocks > 0) {
         reasons.push(`${unlocks} later course${unlocks === 1 ? '' : 's'} depend${unlocks === 1 ? 's' : ''} on it.`);
       }
@@ -598,6 +686,38 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
       .filter((route) => route.finishIndex === earliest)
       .sort((a, b) => a.peakHours - b.peakHours || a.id.localeCompare(b.id))[0]?.id ?? null;
 
+  // The Advisor exception: courses that wait on a failed prerequisite start before it is passed.
+  // Shown only when it finishes strictly earlier than the Fastest route.
+  const repeatLimits = remaining.length ? repeatLimitsFor(history) : [];
+  const fastestRoute = routes.find((route) => route.id === 'fastest');
+  const retakesThatBlock = remaining.filter(
+    (course) => course.isRetake && (impact.get(String(course.id))?.unlocks ?? 0) > 0
+  );
+  if (retakesThatBlock.length && fastestRoute?.finishIndex != null) {
+    const waived = waivePrerequisites(remaining, new Set(retakesThatBlock.map((course) => String(course.id))));
+    const exceptionRoute = buildRoute(EXCEPTION_ROUTE, { ...inputs, remaining: waived, impact: courseImpact(waived) });
+    if (
+      exceptionRoute.finishIndex !== null &&
+      exceptionRoute.finishIndex < fastestRoute.finishIndex &&
+      exceptionRoute.approvalCourses.length
+    ) {
+      const retakeCodes = retakesThatBlock.map((course) => course.code).join(', ');
+      const approvalCodes = exceptionRoute.approvalCourses.join(', ');
+      exceptionRoute.exception = {
+        retakes: retakesThatBlock.map((course) => ({ id: String(course.id), code: course.code, name: course.name })),
+        courses: exceptionRoute.approvalCourses,
+      };
+      exceptionRoute.condition = {
+        kind: 'exception',
+        badge: 'If Advisor approves',
+        title: 'Only if your Advisor approves it',
+        text: `This route assumes your coursework mark in ${retakeCodes} was a passing one (at least D) and that your Advisor lets you take ${approvalCodes} before you pass ${retakeCodes}. You still have to pass ${retakeCodes} itself, and when a failed course is a prerequisite for a course you are taking, its first repeat exam has to be taken within one year of the failed exam. If the approval is refused, your dates move back to the other routes.`,
+        short: 'Only works if your Advisor approves and your coursework mark was at least D.',
+      };
+      routes.push(exceptionRoute);
+    }
+  }
+
   // When lightening the load costs no time, the finish date is set by the
   // order courses must follow (and which season offers them), not by workload.
   const insights = [];
@@ -632,6 +752,23 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
       `If you pass the makeup exam for ${makeupRoute.makeupCourses.map((course) => course.code).join(', ')}, you could finish in ${makeupRoute.expectedFinish} instead of ${fastest.expectedFinish}. A makeup exam is not guaranteed to pass, and it costs about LE ${makeupRoute.makeupFeeLE.toLocaleString('en-US')}.`
     );
   }
+
+  const exception = routes.find((route) => route.id === 'exception');
+  if (exception && fastest?.finishIndex != null) {
+    insights.push(
+      `If your Advisor lets you take ${exception.exception.courses.join(', ')} before you pass ${exception.exception.retakes
+        .map((course) => course.code)
+        .join(', ')} (this needs a passing coursework mark, at least D), you could finish in ${exception.expectedFinish} instead of ${fastest.expectedFinish}.`
+    );
+  }
+
+  repeatLimits.forEach((entry) => {
+    insights.push(
+      entry.repeatsLeft === 0
+        ? `You have no repeats left for ${entry.code}: a failed course may be repeated at most 2 more times. Speak to your Advisor now.`
+        : `${entry.code} has been failed ${entry.failedAttempts} times, so this is your last repeat: a failed course may be repeated at most 2 more times.`
+    );
+  });
 
   const secondRoute = routes.find((route) => route.id === 'makeup2');
   if (secondRoute?.finishIndex != null && fastest?.finishIndex != null && secondRoute.finishIndex < fastest.finishIndex) {
@@ -682,7 +819,8 @@ const buildAcademicPath = ({ student, history, summerRoundLimit = SUMMER_ROUND_L
     recommendedRouteId,
     insights,
     routes,
-    priorities: buildPriorities(remaining, impact),
+    repeatLimits,
+    priorities: buildPriorities(remaining, impact, repeatLimits),
     assumptions: [
       'Only the courses your major requires are planned; electives are not counted.',
       'Courses you are taking this semester are assumed to be passed.',
@@ -722,6 +860,8 @@ module.exports = {
   SECOND_MAKEUP_FEE_LE,
   SECOND_MAKEUP_MAX_FAILED,
   makeupCandidates,
+  repeatLimitsFor,
+  MAX_REPEATS,
   nextRegularTerm,
   SUMMER_ROUNDS,
   usualSummerRounds,

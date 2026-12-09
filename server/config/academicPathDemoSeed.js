@@ -8,6 +8,7 @@ const { termLabel, termsBackBySemester } = require('./academicHistorySeed');
 /**
  * AI Academic Path demo students, both with a failed prerequisite.
  *
+ * Ziad's CSEN 301 was failed twice, so he has one repeat left.
  * Omar Fathy has just finished Winter 2026/2027 and failed DMET 502 in it, so a
  * makeup exam is still ahead and the makeup route appears. Ziad Hamdy is a semester-5 Computer Science student who failed CSEN 301
  * (Data Structures and Algorithms) in semester 3. Every course that needs it,
@@ -36,6 +37,8 @@ const DEMOS = [
     studyGroup: '5th Semester',
     // CSEN 301 was failed in semester 3, long ago: no makeup exam is left for it.
     failedCode: 'CSEN 301',
+    // Failed again when repeated in semester 4: only one of the two allowed repeats is left.
+    failedAgainInSemester: 4,
     currentTermGraded: false,
   },
   {
@@ -61,6 +64,9 @@ const DEMOS = [
 const DEMO = DEMOS[0];
 
 
+/** Grades for the courses a demo student passed, cycled in order so the GPA looks real. */
+const GRADES = ['B+', 'A-', 'B', 'B+', 'A', 'B', 'B+', 'B-', 'A-'];
+
 const dependentsOf = (rootId, courses) => {
   const blocked = new Set([String(rootId)]);
   let grew = true;
@@ -80,7 +86,7 @@ const dependentsOf = (rootId, courses) => {
 };
 
 const seedStudent = async (demo, courses, advisorId) => {
-  const { advisorEmail, password, currentTermGraded, failedCode, ...studentFields } = demo;
+  const { advisorEmail, password, currentTermGraded, failedCode, failedAgainInSemester, ...studentFields } = demo;
   const failed = courses.find((course) => course.code === failedCode);
   if (!failed) throw new Error(`${failedCode} is not in the course catalogue; seed the catalogue first.`);
 
@@ -144,6 +150,18 @@ const seedStudent = async (demo, courses, advisorId) => {
           semester: demo.currentSemester,
         });
       });
+  }
+
+  // A repeat that was failed too: the same course, failed again in a later term.
+  if (failedAgainInSemester && termsBack.has(failedAgainInSemester)) {
+    rows.push({
+      student: student._id,
+      course: failed._id,
+      status: 'Completed',
+      grade: 'F',
+      term: termLabel(termsBack.get(failedAgainInSemester)),
+      semester: failedAgainInSemester,
+    });
   }
 
   await CourseRecord.deleteMany({ student: student._id });
