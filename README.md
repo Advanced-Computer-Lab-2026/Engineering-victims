@@ -585,6 +585,16 @@ node seed/seed.cjs
 ```
 
 The same rebuild is reachable by an Administrator at `GET /api/auth/seed`.
+To add or refresh only the six tagged future advising-meeting fixtures in an
+already-initialized database, run:
+
+```bash
+npm run seed:meetings
+```
+
+This additive command requires `MONGODB_URI` in `server/.env`, checks for the
+initialized demo accounts, and does not clear other records or create Google
+Calendar events.
 
 Two further seeders reproduce the evaluation snapshots used during Milestone 2
 rather than the demo dataset, and both accept `--uri`:

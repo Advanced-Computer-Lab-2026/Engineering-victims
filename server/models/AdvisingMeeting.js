@@ -11,6 +11,7 @@ const advisingMeetingSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true, index: true },
     organizer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    demoKey: { type: String, unique: true, sparse: true },
     topic: { type: String, required: true, trim: true, minlength: 3, maxlength: 120 },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },

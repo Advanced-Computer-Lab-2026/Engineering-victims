@@ -292,6 +292,7 @@ export const NAV_ITEMS: NavItem[] = [
   // Online advising meetings (Google Meet or a pasted Meet, Zoom or Teams link).
   {
     to: '/meetings',
+    group: 'Studies',
     label: 'Meetings',
     icon: Video,
     roles: ['Advisor', 'Coordinator', 'Student'],
