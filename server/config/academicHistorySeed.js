@@ -149,4 +149,4 @@ const seedAcademicHistory = async ({ students, courses, offerings = [] }) => {
   return rows.length;
 };
 
-module.exports = { seedAcademicHistory, termLabel };
+module.exports = { seedAcademicHistory, termLabel, termsBackBySemester };

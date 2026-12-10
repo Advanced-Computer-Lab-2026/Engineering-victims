@@ -78,6 +78,7 @@ const buildAcademicHistory = async (student) => {
       courseType: course.courseType,
       recommendedSemester: recommendedSemesterFor(course, student.major),
       offeringSeasons: course.offeringSeasons,
+      summerRounds: course.summerRounds ?? [],
       prerequisites: (course.prerequisites ?? []).map((prerequisite) => ({
         id: prerequisite._id,
         code: prerequisite.code,
@@ -92,6 +93,7 @@ const buildAcademicHistory = async (student) => {
   return {
     summary: {
       gpa,
+      gradedHours,
       completedHours,
       currentHours,
       remainingHours: remaining.reduce((sum, course) => sum + course.creditHours, 0),

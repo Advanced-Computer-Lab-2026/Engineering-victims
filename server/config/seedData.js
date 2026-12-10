@@ -27,6 +27,7 @@ const ProbationWarning = require('../models/ProbationWarning');
 const CalendarConnection = require('../models/CalendarConnection');
 const CalendarOAuthState = require('../models/CalendarOAuthState');
 const CalendarEvent = require('../models/CalendarEvent');
+const AdvisingMeeting = require('../models/AdvisingMeeting');
 const { COURSES } = require('./courseCatalogue');
 const { recalculate } = require('../services/workflowService');
 // The single source of truth for how many lecture/tutorial/lab rows a course
@@ -42,6 +43,7 @@ const { seedGraduationPlans } = require('./graduationPlanSeed');
 const { seedExtraHoursRequests } = require('./extraHoursDemoSeed');
 const { seedExtraHoursPayments } = require('./extraHoursPaymentDemoSeed');
 const { seedMandatoryRemovalRequests } = require('./mandatoryRemovalDemoSeed');
+const { seedAdvisingMeetingDemo } = require('./advisingMeetingDemoSeed');
 const {
   seedFullSlots,
   seedAdvisingDrafts,
@@ -755,6 +757,7 @@ const seed = async () => {
   await CalendarConnection.deleteMany({});
   await CalendarOAuthState.deleteMany({});
   await CalendarEvent.deleteMany({});
+  await AdvisingMeeting.deleteMany({});
   // Drafts are runtime-only too (seed() never writes one), and they hold a
   // student id directly rather than through a schedule row, so leaving them
   // behind is exactly the orphan this block exists to prevent: the database
@@ -855,6 +858,7 @@ const seed = async () => {
   const slotChangeRequests = await seedSlotChangeRequests({ students, terms, courses, users: created });
   const exitExamRequests = await seedExitExamRequests({ students, users: created });
   const semesterStandings = await seedSemesterStandingHistory({ students, terms, users: created });
+  const advisingMeetings = await seedAdvisingMeetingDemo({ students, users: created });
 
   // Req 35-39: the swap requests the swaps screen reads, for the students the
   // seed marks with a swap workflowStatus. Built through the same lazy seeder
@@ -952,6 +956,7 @@ const seed = async () => {
     advisingDrafts,
     scheduleActivityLogs,
     semesterStandings,
+    advisingMeetings: advisingMeetings.meetings,
     notifications: notifications.length,
   };
 };

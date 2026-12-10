@@ -71,6 +71,7 @@ app.use("/api/offerings", offeringRoutes);
 app.use("/api/templates", templateRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/academic-history", academicHistoryRoutes);
+app.use("/api/academic-path", require("./routes/academicPathRoutes"));
 app.use("/api/schedules", weeklyScheduleRoutes);
 app.use("/api/preferences", schedulingPreferenceRoutes);
 app.use("/api/slot-change-requests", slotChangeRequestRoutes);

@@ -1,0 +1,41 @@
+const User = require('../models/User');
+const Student = require('../models/Student');
+const { loadAcademicPath } = require('../services/academicPathService');
+const { adviseOnPath } = require('../services/academicPathAdviceService');
+
+/**
+ * The student is resolved from the token, never from the URL, so there is no
+ * parameter a student could change to read someone else's path. Like academic
+ * history (req 54), the path is kept for Advising Students only.
+ */
+const findOwnStudent = async (req) => {
+  const user = await User.findById(req.user.userId).select('email').lean();
+  if (!user) return { status: 404, message: 'User not found' };
+
+  const student = await Student.findOne({ email: user.email });
+  if (!student) return { status: 404, message: 'No student record is linked to this account.' };
+  if (student.studentType !== 'Advising Student') {
+    return { status: 403, message: 'The academic path is only available to Advising Students.' };
+  }
+  return { student };
+};
+
+exports.getMyAcademicPath = async (req, res) => {
+  try {
+    const { student, status, message } = await findOwnStudent(req);
+    if (!student) return res.status(status).json({ message });
+
+    const path = await loadAcademicPath(student);
+    // ?refresh=1 asks Gemini again instead of reusing a recent answer.
+    const { advice, ai } = await adviseOnPath({
+      path,
+      studentKey: String(student._id),
+      force: req.query.refresh === '1',
+    });
+
+    res.status(200).json({ generatedAt: new Date().toISOString(), ...path, advice, ai });
+  } catch (error) {
+    console.error('Academic path failed:', error);
+    res.status(500).json({ message: 'Could not build your academic path. Try again in a moment.' });
+  }
+};

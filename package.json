@@ -9,6 +9,8 @@
     "dev:client": "vite",
     "dev:server": "npm --prefix server run dev",
     "dev:extra-hours": "node scripts/dev-extra-hours.cjs",
+    "seed:academic-path": "node scripts/seed-academic-path-demo.cjs",
+    "seed:meetings": "node scripts/seed-meetings.cjs",
     "backfill:slot-groups": "node scripts/backfill-slot-groups.cjs",
     "audit:demo-rules": "node scripts/audit-demo-rules.cjs",
     "repair:demo-rules": "node scripts/repair-demo-rules.cjs",

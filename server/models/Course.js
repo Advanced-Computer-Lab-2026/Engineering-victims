@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const COURSE_TYPES = ['Core', 'Elective', 'Huma'];
 const MAJORS = ['Computer Science', 'DMET'];
 const SEASONS = ['Winter', 'Spring', 'Summer'];
+const SUMMER_ROUNDS = [1, 2];
 
 /**
  * "csen  501" and "CSEN501" are the same course as "CSEN 501". A mixed-case
@@ -88,6 +89,14 @@ const courseSchema = new mongoose.Schema(
       type: [{ type: String, enum: { values: SEASONS, message: 'Season must be Winter, Spring or Summer.' } }],
       validate: { validator: (value) => value.length > 0, message: 'Choose at least one offering season.' },
     },
+    // GUC runs two Summer rounds. Empty means the course is not offered in
+    // Summer; [1], [2] or [1, 2] say which round(s) run it. Adding a round also
+    // adds Summer to offeringSeasons (see the pre-validate hook below), so the
+    // graduation-plan rules and the academic path agree.
+    summerRounds: {
+      type: [{ type: Number, enum: { values: SUMMER_ROUNDS, message: 'Summer round must be 1 or 2.' } }],
+      default: [],
+    },
     prerequisites: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }],
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     // Req 21 soft-deletes by flipping this flag; list endpoints hide inactive rows.
@@ -95,6 +104,15 @@ const courseSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+courseSchema.pre('validate', function normalizeSummerRounds(next) {
+  const rounds = [...new Set(this.summerRounds ?? [])].sort();
+  if (rounds.length !== (this.summerRounds ?? []).length) this.summerRounds = rounds;
+  if (rounds.length && !(this.offeringSeasons ?? []).includes('Summer')) {
+    this.offeringSeasons = [...(this.offeringSeasons ?? []), 'Summer'];
+  }
+  next();
+});
 
 courseSchema.pre('validate', function validateMajorSemesterOverrides(next) {
   const seen = new Set();
@@ -126,6 +144,7 @@ const FIELD_LABELS = {
   recommendedSemester: 'Recommended semester',
   recommendedSemesterByMajor: 'Major-specific recommended semesters',
   offeringSeasons: 'Offering season',
+  summerRounds: 'Summer rounds',
   prerequisites: 'Prerequisites',
 };
 
@@ -134,5 +153,6 @@ module.exports.FIELD_LABELS = FIELD_LABELS;
 module.exports.COURSE_TYPES = COURSE_TYPES;
 module.exports.MAJORS = MAJORS;
 module.exports.SEASONS = SEASONS;
+module.exports.SUMMER_ROUNDS = SUMMER_ROUNDS;
 module.exports.normalizeCode = normalizeCode;
 module.exports.recommendedSemesterByMajorSchema = recommendedSemesterByMajorSchema;

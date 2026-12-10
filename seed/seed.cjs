@@ -52,6 +52,7 @@ async function run() {
     `   Slot-change requests: ${formatSlotChanges(result.slotChangeRequests)}, exit-exam requests: ${result.exitExamRequests}, semester standings: ${result.semesterStandings}`,
   );
   console.log(`   Mandatory-course removal requests: ${result.mandatoryRemovalRequests}`);
+  console.log(`   Advising meetings: ${result.advisingMeetings}`);
   console.log(
     `   Full course slots: ${result.fullSlots}, saved advising drafts: ${result.advisingDrafts}, history records: ${result.scheduleActivityLogs}, swap requests: the lazy seeder's`,
   );
