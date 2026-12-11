@@ -64,6 +64,15 @@ const normalizeQuestion = (value) => {
   return { question };
 };
 
+/** The courses still owed, each with what it needs and what waits on it. */
+const courseFacts = (path) => {
+  const courses = path.courses ?? [];
+  return courses.map((course) => ({
+    ...course,
+    neededFor: courses.filter((other) => other.prerequisites.includes(course.code)).map((other) => other.code),
+  }));
+};
+
 const buildAskPrompt = (path, question) =>
   [
     'You are an academic advising assistant for a university student.',
@@ -73,6 +82,8 @@ const buildAskPrompt = (path, question) =>
     'Rules:',
     '- Use only the course codes, route ids, dates and numbers in the data. Never invent a course, grade, date, fee, rule or route.',
     '- You may use the regulation facts listed in "regulations" to explain a rule.',
+    '- The student may name a course by its name or part of it (for example "embedded" or "algorithms"). Match it to "courses" by name and answer about that course, using its code. If several courses match, name them and ask which one is meant.',
+    '- For "what if I do not pass a course": it must be repeated in a later semester that offers it (see offeringSeasons); the courses in its neededFor list wait until it is passed, which can move the finish date. Say which routes and dates the data shows, and that the exact new date depends on when it is passed.',
     '- If the data and regulations do not answer a question about their studies, say so plainly and suggest asking their Advisor. Do not guess.',
     '- If the question is not about their studies at all, say you can only answer questions about their academic path.',
     '- For a "what if" question, answer from the routes that match it (for example the makeup, Summer, exception or thesis routes) and say what each one depends on. Never present a route with a condition as certain.',
@@ -90,6 +101,7 @@ const buildAskPrompt = (path, question) =>
       assumptions: path.assumptions ?? [],
       summerRoundLimit: path.summary?.summerRoundLimit,
       regulations: REGULATION_FACTS,
+      courses: courseFacts(path),
     }),
     '',
     'Question:',

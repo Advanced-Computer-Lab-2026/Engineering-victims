@@ -87,6 +87,14 @@ describe('the prompt', () => {
     expect(prompt).toContain('"""What if I fail CSEN 301 again?"""');
   });
 
+  it('lists the courses by name with their prerequisites and what waits on them', () => {
+    const prompt = buildAskPrompt(path, 'What if I do not pass embedded?');
+    const csen301 = path.courses.find((c) => c.code === 'CSEN 301');
+    expect(prompt).toContain(csen301.name);
+    expect(prompt).toContain('"neededFor"');
+    expect(prompt).toContain('by its name or part of it');
+  });
+
   it('sends no name, email or student id', () => {
     const prompt = buildAskPrompt(path, 'Hello there');
     expect(prompt).not.toMatch(/@student|fullName|studentId/);

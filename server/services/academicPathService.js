@@ -1184,6 +1184,16 @@ const buildAcademicPath = ({
     routes,
     thesis,
     repeatLimits,
+    // The courses still owed, so a question can name a course ("embedded") instead of its code.
+    courses: remaining.map((course) => ({
+      code: course.code,
+      name: course.name,
+      creditHours: course.creditHours,
+      offeringSeasons: course.offeringSeasons ?? [],
+      prerequisites: (course.prerequisites ?? []).map((prerequisite) => prerequisite.code),
+      isRetake: Boolean(course.isRetake),
+      isPlaceholder: Boolean(course.isPlaceholder),
+    })),
     priorities: buildPriorities(remaining, impact, repeatLimits),
     assumptions: [
       'Only the courses your major requires are planned; electives are not counted.',
