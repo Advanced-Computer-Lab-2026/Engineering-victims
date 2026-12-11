@@ -1618,7 +1618,9 @@ export interface ExamPeerConflictResponse {
 export interface AcademicPathAnswer {
   question: string;
   /** Only "ok" and "cached" carry an answer. */
-  status: 'ok' | 'cached' | 'disabled' | 'withheld' | 'unavailable';
+  status: 'ok' | 'cached' | 'clarify' | 'disabled' | 'withheld' | 'unavailable';
+  /** "clarify" only: the courses the question's course name could mean. */
+  options?: Array<{ code: string; name: string }>;
   answer: string | null;
   relatedRouteIds: string[];
   model: string | null;

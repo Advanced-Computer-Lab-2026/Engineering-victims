@@ -17,7 +17,7 @@ const SUGGESTIONS = [
   'Which course should I worry about most, and why?',
 ];
 
-const STATUS_TEXT: Record<Exclude<AcademicPathAnswer['status'], 'ok' | 'cached'>, string> = {
+const STATUS_TEXT: Record<Exclude<AcademicPathAnswer['status'], 'ok' | 'cached' | 'clarify'>, string> = {
   disabled: 'The assistant needs Gemini, which is not set up on this server. Your routes above are still correct.',
   withheld:
     'The answer mentioned a course or date that is not in your plan, so it was not shown. Try asking in a different way.',
@@ -186,7 +186,35 @@ const AcademicPathAsk: React.FC<AcademicPathAskProps> = ({ routes, aiEnabled, on
             </div>
           )}
 
-          {result && result.status !== 'ok' && result.status !== 'cached' && (
+          {result?.status === 'clarify' && (result.options?.length ?? 0) > 0 && (
+            <div className="mt-4 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+              <p className="mb-0 text-body font-medium text-on-surface">Which course do you mean?</p>
+              <p className="mb-0 mt-1 text-caption text-on-surface-variant">
+                “{result.question}” could mean more than one of your courses.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {result.options?.map((option) => (
+                  <CustomButton
+                    key={option.code}
+                    variant="secondary"
+                    size="sm"
+                    disabled={isAsking}
+                    className="!h-auto min-h-9 !whitespace-normal py-1.5 text-left"
+                    onClick={() => {
+                      // The code makes the question unambiguous; the name keeps it readable.
+                      const clarified = `${result.question} (${option.code} ${option.name})`;
+                      setQuestion(clarified);
+                      void ask(clarified);
+                    }}
+                  >
+                    {option.code} · {option.name}
+                  </CustomButton>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {result && result.status !== 'ok' && result.status !== 'cached' && result.status !== 'clarify' && (
             <div className="mt-4">
               <AlertBanner tone={result.status === 'withheld' ? 'neutral' : 'info'}>{STATUS_TEXT[result.status]}</AlertBanner>
             </div>

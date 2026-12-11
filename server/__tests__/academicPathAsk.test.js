@@ -17,6 +17,7 @@ const {
   buildAskPrompt,
   isGrounded,
   askAboutPath,
+  coursesNamedIn,
   resetAskState,
   RATE_LIMIT,
 } = require('../services/academicPathAskService');
@@ -118,7 +119,36 @@ describe('isGrounded', () => {
   });
 });
 
+describe('coursesNamedIn', () => {
+  const codes = (question) => coursesNamedIn(question, path).map((c) => c.code).sort();
+
+  it('finds one course from part of its name', () => {
+    expect(codes('What happen if i didnt pass embedded')).toEqual(['CSEN 701']);
+    expect(codes('what if I fail data structures')).toEqual(['CSEN 301']);
+  });
+
+  it('returns every course that fits an ambiguous name equally well', () => {
+    expect(codes('what if i fail algorithms')).toEqual(['CSEN 301', 'CSEN 703']);
+  });
+
+  it('treats a course code, or a question that names no course, as clear', () => {
+    expect(codes('what if I fail csen 703?')).toEqual([]);
+    expect(codes('Is the Summer route worth it for me?')).toEqual([]);
+    expect(codes('Which course should I worry about most, and why?')).toEqual([]);
+  });
+});
+
 describe('askAboutPath', () => {
+  it('asks which course is meant, without calling Gemini, when the name is ambiguous', withKey(async () => {
+    const generate = jest.fn();
+    const result = await askAboutPath({ path, question: 'what if i fail algorithms', studentKey: 's4', generate });
+    expect(result.status).toBe('clarify');
+    expect(result.options.map((o) => o.code).sort()).toEqual(['CSEN 301', 'CSEN 703']);
+    expect(result.options[0].name).toBeTruthy();
+    expect(generate).not.toHaveBeenCalled();
+  }));
+
+
   it('is disabled without a Gemini key and never calls Gemini', async () => {
     delete process.env.GEMINI_API_KEY;
     const generate = jest.fn();
