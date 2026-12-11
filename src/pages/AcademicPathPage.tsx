@@ -177,7 +177,7 @@ const RouteCard: React.FC<RouteCardProps> = ({ route, isSelected, isRecommended,
 );
 
 /**
- * AI Academic Path: three routes to graduation for an Advising Student.
+ * AI Academic Path: three routes to graduation for a student.
  *
  * The routes, dates and course order come from the academic rules on the
  * server. Gemini, when configured, only words the explanations, so nothing on

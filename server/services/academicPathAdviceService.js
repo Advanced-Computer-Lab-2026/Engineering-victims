@@ -77,7 +77,7 @@ const buildFallbackAdvice = (path) => {
 
   const headline = recommended
     ? `The ${recommended.label.toLowerCase()} gets you to ${recommended.expectedFinish} in ${span(recommended)}, with at most ${recommended.peakHours} credit hours in one semester.`
-    : 'No route reaches graduation within the planning horizon. Talk to your Advisor.';
+    : 'No route reaches graduation within the planning horizon. Consult your academic department.';
 
   const routes = path.routes.map((route) => ({
     id: route.id,
@@ -103,7 +103,7 @@ const buildFallbackAdvice = (path) => {
     watchOuts.push(`You have ${plural(summary.retakes, 'failed course')} to retake. Place them first.`);
   }
   if (unreachable.length) {
-    watchOuts.push('At least one route cannot finish in time. Ask your Advisor about the courses left over.');
+    watchOuts.push('At least one route cannot finish in time. Consult your academic department about the courses left over.');
   }
 
   return { headline, routes, priorities, watchOuts };

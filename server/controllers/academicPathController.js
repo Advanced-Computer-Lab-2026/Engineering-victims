@@ -5,9 +5,8 @@ const { adviseOnPath } = require('../services/academicPathAdviceService');
 const { askAboutPath, normalizeQuestion } = require('../services/academicPathAskService');
 
 /**
- * The student is resolved from the token, never from the URL, so there is no
- * parameter a student could change to read someone else's path. Like academic
- * history (req 54), the path is kept for Advising Students only.
+ * Resolve the student's own record from the token, never from a URL parameter.
+ * Both Normal and Advising Students can read their own path.
  */
 const findOwnStudent = async (req) => {
   const user = await User.findById(req.user.userId).select('email').lean();
@@ -15,9 +14,6 @@ const findOwnStudent = async (req) => {
 
   const student = await Student.findOne({ email: user.email });
   if (!student) return { status: 404, message: 'No student record is linked to this account.' };
-  if (student.studentType !== 'Advising Student') {
-    return { status: 403, message: 'The academic path is only available to Advising Students.' };
-  }
   return { student };
 };
 

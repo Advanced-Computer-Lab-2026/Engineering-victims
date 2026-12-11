@@ -244,7 +244,6 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'AI Academic Path',
     icon: Sparkles,
     roles: ['Student'],
-    studentTypes: ['Advising Student'],
     description: 'Compare routes to graduation, see what to take first and when you could finish.',
   },
   // Req 32: both student types see their own registered courses and credits.

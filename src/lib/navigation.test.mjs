@@ -12,3 +12,18 @@ describe('Meetings navigation', () => {
     assert.ok(!schedule?.items.some(({ to }) => to === '/meetings'));
   });
 });
+
+describe('AI Academic Path navigation', () => {
+  for (const studentType of ['Normal Student', 'Advising Student']) {
+    it(`shows AI Academic Path to ${studentType}s`, () => {
+      const items = visibleNavItems('Student', studentType);
+      assert.ok(items.some(({ to }) => to === '/academic-path'));
+    });
+  }
+
+  it('does not show AI Academic Path to staff', () => {
+    for (const role of ['Advisor', 'Coordinator', 'Administrator']) {
+      assert.ok(!visibleNavItems(role).some(({ to }) => to === '/academic-path'));
+    }
+  });
+});

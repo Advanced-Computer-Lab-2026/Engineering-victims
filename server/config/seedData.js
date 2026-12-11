@@ -861,7 +861,7 @@ const seed = async () => {
   const schedulingPreferences = await seedSchedulingPreferences(students);
   // Req 89: wallet history for the Advising Students.
   const walletTransactions = await seedWallets(students);
-  // Req 54: completed (graded) and current courses for the Advising Students.
+  // Req 54: completed (graded) and current courses for the demo students.
   const courseRecords = await seedAcademicHistory({ students, courses, offerings });
   const mandatoryRemovalRequests = await seedMandatoryRemovalRequests({ students, users: created });
   const extraHoursRequests = await seedExtraHoursRequests({ students, users: created, terms, courses });
