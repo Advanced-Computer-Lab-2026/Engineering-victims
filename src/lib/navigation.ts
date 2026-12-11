@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Scale,
   TriangleAlert,
+  Briefcase,
   UserCog,
   Users,
   Video,
@@ -117,6 +118,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: TriangleAlert,
     roles: ['Coordinator', 'Administrator'],
     description: 'Import exam sittings, detect conflicts across every enrolled student, resolve them and publish versioned timetables.',
+  },
+  // Internship Verification System: register, evidence, advisor review and completion decision.
+  {
+    to: '/internships', group: 'Studies',
+    label: 'Internship Verification',
+    labels: { Student: 'My Internships', Advisor: 'Assigned Internships' },
+    icon: Briefcase,
+    roles: ['Student', 'Advisor', 'Coordinator', 'Administrator'],
+    description: 'Register internships, upload company evidence, log and review hours and reports, and record the completion decision.',
   },
   {
     to: '/students', group: 'People',
