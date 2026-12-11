@@ -271,6 +271,11 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
   kept only when it finishes sooner) and **"If the thesis is repeated"**, a setback that shows what a
   failed thesis would cost. A student who meets the conditions is also told they
   may write the thesis abroad (GPA 2.5 or better, German level 4)
+- **Ask about your path**: the student types a question ("What if I fail CSEN 301
+  again?", "Can I graduate by June 2029?") and Gemini answers from their own
+  computed routes and the regulation facts. An answer that names a course or
+  date outside the plan is withheld; questions are limited to 10 per 10 minutes
+  per student, and without a key the box says the assistant is off
 - An **Advisor exception** route, for a failed prerequisite: with a passing
   coursework mark (at least D) the courses that wait on it may start before it
   is passed
@@ -953,6 +958,7 @@ after authentication. Responses are JSON unless marked otherwise.
 | `POST` | `/api/meetings` | Advisor, Coordinator | Schedule a meeting with an Advising Student |
 | `GET` | `/api/billing/installments` | Student, Coordinator, Administrator | A student's installments, or one selected student's for staff |
 | `GET` | `/api/academic-path/me` | Student (Advising) | Routes to graduation, priority courses, assumptions and the explanation. `?refresh=1` asks Gemini for new wording; the dates never change |
+| `POST` | `/api/academic-path/me/ask` | Student (Advising) | Ask Gemini one question about your own path |
 | `GET` | `/api/notifications` | any signed-in | The caller's notifications |
 | `PATCH` | `/api/notifications/:id/read` | any signed-in | Mark one notification as read |
 | `GET` | `/api/offerings` | Advisor, Coordinator, Administrator | Offerings with their lecture, tutorial and lab slots |
@@ -986,6 +992,7 @@ npm --prefix server test -- walletView  # one suite
 | `swapRequestSeedRace.test.js` | Two students completing the same open swap cannot both win |
 | `academicPath.test.js` | The route engine on the real curriculum (seasons, prerequisites, credit limits, Summer rounds, makeup exams, study regulations), the Gemini client and its retries, and the checks that drop an invented course code or date |
 | `academicPathRoutes.test.js` | Only an Advising Student reaches `/api/academic-path/me`, no name or email is returned, and the Summer limit is 12 hours with an accepted graduation plan |
+| `academicPathAsk.test.js` | Ask about your path: question checks, grounding (unknown course or date withheld), rate limit, cache and access |
 | `seedOnBoot.test.js` | A fresh database is seeded and a populated one is left untouched |
 
 ### Client logic tests — node:test

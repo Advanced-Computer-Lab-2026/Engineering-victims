@@ -285,6 +285,9 @@ const clearAdviceCache = () => cache.clear();
 
 module.exports = {
   GEMINI_RESPONSE_SCHEMA,
+  COURSE_CODE,
+  MONTH_YEAR,
+  promptPayload,
   buildFallbackAdvice,
   buildPrompt,
   mergeAdvice,

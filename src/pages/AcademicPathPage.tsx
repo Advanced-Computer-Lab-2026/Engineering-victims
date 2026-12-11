@@ -6,6 +6,7 @@ import Badge from '../components/ui/Badge';
 import Card from '../components/ui/Card';
 import CustomButton from '../components/ui/CustomButton';
 import FilterTabs from '../components/FilterTabs';
+import AcademicPathAsk from '../components/AcademicPathAsk';
 import EmptyState from '../components/ui/EmptyState';
 import { ApiError } from '../lib/api';
 import { fetchMyAcademicPath } from '../lib/academicPathService';
@@ -667,6 +668,10 @@ const AcademicPathPage: React.FC = () => {
                 ))}
               </div>
             </section>
+          )}
+
+          {data.routes.length > 0 && (
+            <AcademicPathAsk routes={data.routes} aiEnabled={data.ai.status !== 'disabled'} onOpenRoute={choose} />
           )}
 
           <section aria-label="How these dates are worked out" className="mb-4">

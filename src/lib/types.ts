@@ -1613,3 +1613,13 @@ export interface ExamPeerConflictResponse {
   summary: StudentExamTimetableResponse['summary'];
   conflicts: StudentExamTimetableConflict[];
 }
+
+/** "Ask about your path": Gemini's answer to one question, grounded in the student's own path. */
+export interface AcademicPathAnswer {
+  question: string;
+  /** Only "ok" and "cached" carry an answer. */
+  status: 'ok' | 'cached' | 'disabled' | 'withheld' | 'unavailable';
+  answer: string | null;
+  relatedRouteIds: string[];
+  model: string | null;
+}
