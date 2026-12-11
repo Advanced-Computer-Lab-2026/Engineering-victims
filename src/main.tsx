@@ -182,7 +182,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/my-extra-hours-requests" element={<MyExtraHoursRequestsPage />} />
           {/* Req 114: the accepted graduation plan, when there is one. */}
           <Route path="/my-graduation-plan" element={<MyGraduationPlanPage />} />
-          {/* Sprint 3: routes to graduation for an Advising Student. */}
+          {/* Sprint 3: routes to graduation for every Student account. */}
           <Route path="/academic-path" element={<AcademicPathPage />} />
           {/* Req 54: an Advising Student's own history. */}
           <Route path="/academic-history" element={<AcademicHistoryPage />} />

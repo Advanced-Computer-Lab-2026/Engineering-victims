@@ -251,9 +251,11 @@ describe('POST /api/academic-path/me/ask', () => {
     expect(res.body.message).toMatch(/question/i);
   });
 
-  it('is closed to a Normal Student', async () => {
+  it('answers "disabled" for a Normal Student when Gemini is not configured', async () => {
+    delete process.env.GEMINI_API_KEY;
     asStudent('Normal Student');
-    await request(app).post('/api/academic-path/me/ask').set('Authorization', token('Student')).send({ question: 'Hello?' }).expect(403);
+    const res = await request(app).post('/api/academic-path/me/ask').set('Authorization', token('Student')).send({ question: 'Can I finish sooner?' }).expect(200);
+    expect(res.body).toMatchObject({ question: 'Can I finish sooner?', status: 'disabled', answer: null });
   });
 
   it('answers "disabled" for an Advising Student when Gemini is not configured', async () => {

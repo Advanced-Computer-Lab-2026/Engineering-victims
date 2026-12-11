@@ -245,7 +245,7 @@ Eight screens from the seeded demo, captured at 1440×900 in the light theme.
   notification and an email
 
 ### AI Academic Path (Sprint 3 extra feature)
-- Advising Students compare **routes to graduation** and see **when they could
+- Normal and Advising Students compare **routes to graduation** and see **when they could
   finish** under each: Fastest (full allowance), Balanced (about 80% load) and
   Curriculum pace (never before a course's recommended semester)
 - **"If things go your way" routes**, never recommended: Fastest with Summer
@@ -957,8 +957,8 @@ after authentication. Responses are JSON unless marked otherwise.
 | `GET` | `/api/meetings` | Advisor, Coordinator, Student | Upcoming meetings and join links |
 | `POST` | `/api/meetings` | Advisor, Coordinator | Schedule a meeting with an Advising Student |
 | `GET` | `/api/billing/installments` | Student, Coordinator, Administrator | A student's installments, or one selected student's for staff |
-| `GET` | `/api/academic-path/me` | Student (Advising) | Routes to graduation, priority courses, assumptions and the explanation. `?refresh=1` asks Gemini for new wording; the dates never change |
-| `POST` | `/api/academic-path/me/ask` | Student (Advising) | Ask Gemini one question about your own path |
+| `GET` | `/api/academic-path/me` | Student | Routes to graduation, priority courses, assumptions and the explanation. `?refresh=1` asks Gemini for new wording; the dates never change |
+| `POST` | `/api/academic-path/me/ask` | Student | Ask Gemini one question about your own path |
 | `GET` | `/api/notifications` | any signed-in | The caller's notifications |
 | `PATCH` | `/api/notifications/:id/read` | any signed-in | Mark one notification as read |
 | `GET` | `/api/offerings` | Advisor, Coordinator, Administrator | Offerings with their lecture, tutorial and lab slots |
@@ -991,7 +991,7 @@ npm --prefix server test -- walletView  # one suite
 | `graduationPlan.test.js` | Plan credit limits, prerequisite ordering and private drafts |
 | `swapRequestSeedRace.test.js` | Two students completing the same open swap cannot both win |
 | `academicPath.test.js` | The route engine on the real curriculum (seasons, prerequisites, credit limits, Summer rounds, makeup exams, study regulations), the Gemini client and its retries, and the checks that drop an invented course code or date |
-| `academicPathRoutes.test.js` | Only an Advising Student reaches `/api/academic-path/me`, no name or email is returned, and the Summer limit is 12 hours with an accepted graduation plan |
+| `academicPathRoutes.test.js` | Normal and Advising Students reach their own path, no name or email is returned, and the Summer limit is 12 hours with an accepted graduation plan |
 | `academicPathAsk.test.js` | Ask about your path: question checks, grounding (unknown course or date withheld), rate limit, cache and access |
 | `seedOnBoot.test.js` | A fresh database is seeded and a populated one is left untouched |
 

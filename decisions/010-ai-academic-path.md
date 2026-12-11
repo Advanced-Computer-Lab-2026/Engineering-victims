@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-09
 **Owner:** Project team (Sprint 3 extra feature)
-**Surface / route:** `/academic-path` (Advising Student)
-**Status:** proposed, awaiting product-owner review
+**Surface / route:** `/academic-path` (Normal and Advising Students)
+**Status:** accepted
 
 ### Context
 
-Advising Students need to see how and when they can graduate. A language model alone would invent prerequisites, seasons and credit limits, and academic rules must stay authoritative (`PRODUCT.md`). Gemini is available, but the team has no key yet, and the evaluation laptop may not have one either.
+Students need to see how and when they can graduate. A language model alone would invent prerequisites, seasons and credit limits, and academic rules must stay authoritative (`PRODUCT.md`). Gemini is available, but the team has no key yet, and the evaluation laptop may not have one either.
 
 ### Options
 
@@ -65,3 +65,7 @@ Three more things from the Bachelor Thesis Regulations and the MET bylaws now sh
 3. **Two conditional routes**: courses beside the thesis (an upside, in "If things go your way") and a repeated thesis (a setback). The repeated thesis has its own section, "If something goes wrong", so a downside never sits among the upsides. Both are never recommended.
 
 The thesis abroad only adds a note, because it does not change the semester.
+
+### Update: available to all students (2026-12-11)
+
+By product-owner direction, both Normal and Advising Students can view and ask about their own academic path. The route engine already builds from each student's major, current semester, academic record and course history; the API still resolves identity from the authenticated account and does not expose another student's path. Staff access remains excluded.
