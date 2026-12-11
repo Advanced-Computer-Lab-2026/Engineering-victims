@@ -25,7 +25,10 @@ const coordinatorDashboardRoutes = require("./routes/coordinatorDashboardRoutes"
 const scheduleActivityRoutes = require("./routes/scheduleActivityRoutes");
 const mandatoryRemovalRoutes = require("./routes/mandatoryRemovalRoutes");
 const advisingScheduleDraftRoutes = require("./routes/advisingScheduleDraftRoutes");
-const { seedIfEmpty } = require("./config/seedData");
+const { seedIfEmpty, STUDENTS } = require("./config/seedData");
+const Student = require("./models/Student");
+const Course = require("./models/Course");
+const { seedMissingNormalStudentHistory } = require("./config/academicHistorySeed");
 const Notification = require("./models/Notification");
 const NotificationEvent = require("./models/NotificationEvent");
 const { startNotificationWorker } = require("./services/notificationEventService");
@@ -157,6 +160,23 @@ async function startServer() {
         `Scheduling: ${offerings} offerings, ${slots} slots, ${groups} schedule groups, ${schedules} processed student schedules`,
       );
       console.log(`Graduation plans: ${graduationPlans}`);
+    }
+
+    const normalDemoEmails = STUDENTS
+      .filter((student) => student.studentType === "Normal Student")
+      .map((student) => student.email);
+    const [normalDemoStudents, activeCourses] = await Promise.all([
+      Student.find({ email: { $in: normalDemoEmails }, studentType: "Normal Student" }).lean(),
+      Course.find({ isActive: true }).lean(),
+    ]);
+    const historyBackfill = await seedMissingNormalStudentHistory({
+      students: normalDemoStudents,
+      courses: activeCourses,
+    });
+    if (historyBackfill.records) {
+      console.log(
+        `Added ${historyBackfill.records} generated course records for ${historyBackfill.students} Normal Student demo accounts with no existing history.`,
+      );
     }
 
     await Promise.all([

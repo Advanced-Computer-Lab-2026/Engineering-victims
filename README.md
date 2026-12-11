@@ -601,15 +601,10 @@ This additive command requires `MONGODB_URI` in `server/.env`, checks for the
 initialized demo accounts, and does not clear other records or create Google
 Calendar events.
 
-For an already-initialized database, add synthetic course history to seeded
-Normal Student demo accounts that have no course records:
-
-```bash
-npm run seed:normal-student-history
-```
-
-This only fills the known demo accounts with no existing history, using their
-major and current semester; it does not delete or overwrite course records.
+On startup, the server fills in synthetic course history for seeded Normal
+Student demo accounts that have no records, using their major and current
+semester. It skips students with existing history and never deletes or
+overwrites course records.
 
 Two further seeders reproduce the evaluation snapshots used during Milestone 2
 rather than the demo dataset, and both accept `--uri`:
