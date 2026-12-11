@@ -55,6 +55,7 @@ const { seedExtraHoursPayments } = require('./extraHoursPaymentDemoSeed');
 const { seedMandatoryRemovalRequests } = require('./mandatoryRemovalDemoSeed');
 const { seedAdvisingMeetingDemo } = require('./advisingMeetingDemoSeed');
 const { seedExamConflictDemo } = require('./examConflictDemoSeed');
+const { seedInternshipDemo } = require('./internshipDemoSeed');
 const {
   seedFullSlots,
   seedAdvisingDrafts,
@@ -884,6 +885,8 @@ const seed = async () => {
   // workspace opens with real conflict groups, suggestions, a pending change
   // request, student issues and a peer share.
   const examConflicts = await seedExamConflictDemo({ terms, users: created, students });
+  // Internship Verification System: one internship at every lifecycle stage.
+  const internships = await seedInternshipDemo();
 
   // Req 35-39: the swap requests the swaps screen reads, for the students the
   // seed marks with a swap workflowStatus. Built through the same lazy seeder
@@ -983,6 +986,7 @@ const seed = async () => {
     semesterStandings,
     advisingMeetings: advisingMeetings.meetings,
     examConflicts,
+    internships,
     notifications: notifications.length,
   };
 };

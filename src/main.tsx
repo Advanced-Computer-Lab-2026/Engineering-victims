@@ -53,6 +53,10 @@ const MeetingsPage = React.lazy(() => import('./pages/MeetingsPage'));
 const AcademicPathPage = React.lazy(() => import('./pages/AcademicPathPage'));
 const ExamConflictsPage = React.lazy(() => import('./pages/ExamConflictsPage'));
 const ExamTimetablePage = React.lazy(() => import('./pages/ExamTimetablePage'));
+const InternshipsPage = React.lazy(() => import('./pages/InternshipsPage'));
+const InternshipFormPage = React.lazy(() => import('./pages/InternshipFormPage'));
+const InternshipDetailPage = React.lazy(() => import('./pages/InternshipDetailPage'));
+const InternshipReportPage = React.lazy(() => import('./pages/InternshipReportPage'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -62,6 +66,29 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Route path="/" element={<LoginPage />} />
         <Route element={<ProtectedRoute roles={['Student', 'Coordinator', 'Administrator']}><AppLayout /></ProtectedRoute>}>
           <Route path="/billing" element={<InstallmentBillingPage />} />
+        </Route>
+        {/* Internship Verification System: every role reaches the list and its own
+            records; the API scopes each record to owner, assigned advisor or staff. */}
+        <Route
+          element={
+            <ProtectedRoute roles={['Student', 'Advisor', 'Coordinator', 'Administrator']}>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/internships" element={<InternshipsPage />} />
+          <Route path="/internships/:id" element={<InternshipDetailPage />} />
+          <Route path="/internship-reports/:reportId" element={<InternshipReportPage />} />
+        </Route>
+        <Route
+          element={
+            <ProtectedRoute roles={['Student']}>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/internships/new" element={<InternshipFormPage />} />
+          <Route path="/internships/:id/edit" element={<InternshipFormPage />} />
         </Route>
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

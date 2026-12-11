@@ -54,6 +54,10 @@ const ExamScheduleVersion = require("./models/ExamScheduleVersion");
 const ExamAuditEvent = require("./models/ExamAuditEvent");
 const ExamConflictShare = require("./models/ExamConflictShare");
 const ExamIssueReport = require("./models/ExamIssueReport");
+const internshipModels = [
+  "Internship", "InternshipDocument", "InternshipHourLog", "InternshipProgressReport",
+  "InternshipReportShare", "InternshipReportComment", "InternshipAuditEvent", "InternshipPolicy",
+].map((name) => require(`./models/${name}`));
 
 if (ensureEnvFile()) {
   console.log("Created server/.env with a default local MongoDB connection.");
@@ -106,6 +110,9 @@ app.use("/api/exam-change-requests", require("./routes/examChangeRequestRoutes")
 app.use("/api/exam-shares", require("./routes/examShareRoutes"));
 app.use("/api/exam-issues", require("./routes/examIssueRoutes"));
 app.use("/api", require("./routes/examAuditAndAdvisorRoutes"));
+app.use("/api/internships", require("./routes/internshipRoutes"));
+app.use("/api/hour-logs", require("./routes/hourLogRoutes"));
+app.use("/api/progress-reports", require("./routes/progressReportRoutes"));
 app.get("/", (req, res) => res.send("API running..."));
 
 const PORT = process.env.PORT || 5000;
@@ -174,6 +181,7 @@ async function startServer() {
       ExamAuditEvent.init(),
       ExamConflictShare.init(),
       ExamIssueReport.init(),
+      ...internshipModels.map((model) => model.init()),
     ]);
     const stopNotificationWorker = startNotificationWorker({ beforeBatch: flushStudentNotifications });
     const stopProbationWorker = startProbationWorker();

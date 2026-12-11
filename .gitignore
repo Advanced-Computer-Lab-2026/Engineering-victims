@@ -32,3 +32,6 @@ SPRINT1_ROADMAP.md
 SPRINT2_ROADMAP.md
 SPRINT3_ROADMAP.md
 *.roadmap.md
+
+# Private internship evidence uploads (never commit student documents)
+server/storage/
