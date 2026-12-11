@@ -5,17 +5,19 @@ const { recommendedSemesterFor } = require('../services/courseSemester');
  * Req 54 demo academic histories.
  *
  * The evaluation database list has no grades or completed courses, and the
- * database cannot be edited during evaluation, so every Advising Student gets
+ * database cannot be edited during evaluation, so every demo student gets
  * a history generated from their own directory record:
  *
  * - every non-elective course of their major from an earlier semester is
  *   Completed, in the term that semester fell in;
- * - every course of their current semester that no term publishes is In
- *   Progress this term;
- * - the current-semester courses some term has published are left with no
- *   record at all. Req 62's draft only offers courses the student has not
- *   attempted, so without this every student's own semester would already be
- *   In Progress and the advisor would have nothing to add.
+ * - every current-semester course is In Progress for Normal Students, whose
+ *   processed schedule is already assigned; Advising Students only get
+ *   unpublished courses as In Progress;
+ * - for Advising Students, the current-semester courses some term has
+ *   published are left with no record at all. Req 62's draft only offers
+ *   courses the student has not attempted, so without this every student's own
+ *   semester would already be In Progress and the advisor would have nothing
+ *   to add.
  * - grades follow academic standing, so a Probation student's GPA is visibly
  *   weaker than a Good Standing one's, and each Probation student has one
  *   failed course that shows up again under remaining courses.
@@ -78,16 +80,13 @@ const gradeFor = (student, course) => {
   return pool[hash(`${student.studentId}|${course.code}`) % pool.length];
 };
 
-/** Rebuilds every Advising Student's course records. Returns the number of rows. */
-const seedAcademicHistory = async ({ students, courses, offerings = [] }) => {
-  await CourseRecord.deleteMany({});
-
+const buildHistoryRows = ({ students, courses, offerings = [] }) => {
   const rows = [];
 
   // The courses some term has published. These are the only current-semester
-  // courses an advisor could add to a draft, so they are the ones left without
-  // a record; a course no term publishes cannot be added anywhere and stays In
-  // Progress.
+  // courses an advisor could add to a draft, so they are left without a record
+  // for Advising Students. A course no term publishes cannot be added anywhere
+  // and stays In Progress.
   const publishedCourseIds = new Set(
     offerings
       .filter((offering) => offering.publicationStatus === 'Published')
@@ -95,7 +94,7 @@ const seedAcademicHistory = async ({ students, courses, offerings = [] }) => {
   );
 
   students
-    .filter((student) => student.studentType === 'Advising Student')
+    .filter((student) => ['Normal Student', 'Advising Student'].includes(student.studentType))
     .forEach((student) => {
       const ownCourses = courses.filter(
         (course) =>
@@ -108,7 +107,7 @@ const seedAcademicHistory = async ({ students, courses, offerings = [] }) => {
       const enrolled = ownCourses.filter(
         (course) =>
           recommendedSemesterFor(course, student.major) === student.currentSemester &&
-          !publishedCourseIds.has(String(course._id))
+          (student.studentType === 'Normal Student' || !publishedCourseIds.has(String(course._id)))
       );
 
       // The failed course: the first core course of the latest finished semester.
@@ -145,8 +144,44 @@ const seedAcademicHistory = async ({ students, courses, offerings = [] }) => {
       });
     });
 
+  return rows;
+};
+
+/** Rebuilds demo course records. Returns the number of rows. */
+const seedAcademicHistory = async (input) => {
+  await CourseRecord.deleteMany({});
+  const rows = buildHistoryRows(input);
   await CourseRecord.insertMany(rows);
   return rows.length;
 };
 
-module.exports = { seedAcademicHistory, termLabel, termsBackBySemester };
+/**
+ * Adds demo history only for seeded Normal Students with no existing records.
+ * Existing records are preserved rather than guessed over or replaced.
+ */
+const seedMissingNormalStudentHistory = async ({ students, courses }) => {
+  const normalStudents = students.filter((student) => student.studentType === 'Normal Student');
+  if (!normalStudents.length) return { students: 0, records: 0, skipped: 0 };
+
+  const existingIds = await CourseRecord.distinct('student', {
+    student: { $in: normalStudents.map((student) => student._id) },
+  });
+  const existing = new Set(existingIds.map(String));
+  const missing = normalStudents.filter((student) => !existing.has(String(student._id)));
+  const rows = buildHistoryRows({ students: missing, courses });
+  if (rows.length) await CourseRecord.insertMany(rows);
+
+  return {
+    students: missing.length,
+    records: rows.length,
+    skipped: normalStudents.length - missing.length,
+  };
+};
+
+module.exports = {
+  buildHistoryRows,
+  seedAcademicHistory,
+  seedMissingNormalStudentHistory,
+  termLabel,
+  termsBackBySemester,
+};

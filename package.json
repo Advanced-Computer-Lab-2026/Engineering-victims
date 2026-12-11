@@ -10,6 +10,7 @@
     "dev:server": "npm --prefix server run dev",
     "dev:extra-hours": "node scripts/dev-extra-hours.cjs",
     "seed:academic-path": "node scripts/seed-academic-path-demo.cjs",
+    "seed:normal-student-history": "node scripts/seed-normal-student-history.cjs",
     "seed:meetings": "node scripts/seed-meetings.cjs",
     "seed:internships": "node scripts/seed-internships.cjs",
     "backfill:slot-groups": "node scripts/backfill-slot-groups.cjs",
