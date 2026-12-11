@@ -1183,3 +1183,433 @@ export interface AcademicPathResponse {
   /** "ok" and "cached" carry Gemini's wording; the others are computed text. */
   ai: { status: 'ok' | 'cached' | 'disabled' | 'unavailable'; model: string | null; reason?: string };
 }
+
+// ---------------------------------------------------------------------------
+// Exam conflict detection and resolution
+// ---------------------------------------------------------------------------
+
+export type ExamPeriodStatus = 'Draft' | 'Published' | 'Archived';
+export type ExamEventStatus = 'Draft' | 'Scheduled' | 'Needs Review' | 'Published' | 'Cancelled';
+export type ExamType = 'Midterm' | 'Final' | 'Makeup' | 'Quiz';
+export type ExamConflictType = 'DIRECT_OVERLAP' | 'INSUFFICIENT_GAP' | 'SAME_DAY_LIMIT';
+export type ExamConflictStatus = 'Open' | 'Under Review' | 'Resolved' | 'Overridden' | 'Outdated';
+export type ExamSeverity = 'High' | 'Medium' | 'Low';
+export type ExamChangeRequestStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
+export type ExamIssueStatus = 'Open' | 'In Review' | 'Resolved' | 'Dismissed';
+export type ExamIssueType =
+  | 'Missing Exam'
+  | 'Incorrect Enrollment'
+  | 'Wrong Time or Room'
+  | 'Unreported Conflict'
+  | 'Other';
+export type ExamRoomStatus = 'Available' | 'Maintenance' | 'Unavailable';
+
+export interface ExamPolicy {
+  minRestGapMinutes: number;
+  maxExamsPerDay: number | null;
+  allowStudentIssueReporting: boolean;
+  allowPeerConflictSharing: boolean;
+}
+
+export interface ExamScanSummary {
+  totalStudentsScanned: number;
+  totalEnrollmentsMatched: number;
+  totalConflicts: number;
+  openConflicts: number;
+  resolvedConflicts: number;
+  overriddenConflicts: number;
+  operationalWarnings: number;
+}
+
+export interface ExamPeriod {
+  id: string;
+  name: string;
+  termId: string;
+  termLabel: string;
+  examType: ExamType;
+  startDate: string;
+  endDate: string;
+  status: ExamPeriodStatus;
+  policy: ExamPolicy;
+  lastScanAt: string | null;
+  lastScanSummary: ExamScanSummary | null;
+  publishedVersion: number;
+  publishedAt: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ExamMeta {
+  terms: Array<{ id: string; academicYear: string; season: string; label: string }>;
+  courses: Array<{ id: string; code: string; name: string; creditHours: number; majors: string[] }>;
+  rooms: ExamRoom[];
+  staff: Array<{ id: string; fullName: string; email: string; role: string }>;
+  studyGroups: string[];
+  examTypes: ExamType[];
+  periodStatuses: ExamPeriodStatus[];
+  roomStatuses: ExamRoomStatus[];
+}
+
+export interface ExamRoom {
+  id: string;
+  roomCode: string;
+  building: string;
+  capacity: number;
+  status: ExamRoomStatus;
+  notes?: string;
+}
+
+export interface ExamEventCourse {
+  id: string;
+  code: string;
+  name: string;
+  creditHours?: number;
+}
+
+export interface ExamEventRoom {
+  id: string;
+  roomCode: string;
+  building: string;
+  capacity: number;
+  status?: ExamRoomStatus;
+}
+
+export interface ExamEventInvigilator {
+  id: string;
+  fullName: string;
+  email: string;
+  roleLabel: string;
+  assignmentStatus: string;
+}
+
+export interface ExamEvent {
+  id: string;
+  periodId: string;
+  termId: string;
+  course: ExamEventCourse | null;
+  cohortFilter: { studyGroup: string | null; groupNumber: number | null; semester: number | null };
+  sectionLabel: string;
+  examDate: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  room: ExamEventRoom | null;
+  roomCode: string;
+  examType: ExamType;
+  fixedConstraints: {
+    lockedDate: boolean;
+    lockedTime: boolean;
+    lockedRoom: boolean;
+    notes: string;
+  };
+  status: ExamEventStatus;
+  version: number;
+  enrolledCount: number;
+  invigilators: ExamEventInvigilator[];
+}
+
+export interface ExamConflictExam {
+  id: string;
+  courseCode: string;
+  courseName: string;
+  examDate: string;
+  startTime: string;
+  endTime: string;
+  roomCode: string;
+  sectionLabel?: string;
+  fixedConstraints?: Partial<ExamEvent['fixedConstraints']>;
+}
+
+export interface ExamConflictStudent {
+  id: string;
+  fullName: string;
+  studentId: string;
+  studentType?: StudentType;
+  major?: string;
+  currentSemester?: number;
+}
+
+export interface ExamConflict {
+  id: string;
+  periodId: string;
+  student: ExamConflictStudent | null;
+  exams: ExamConflictExam[];
+  conflictType: ExamConflictType;
+  severity: ExamSeverity;
+  isMandatory: boolean;
+  status: ExamConflictStatus;
+  description: string;
+  overlapMinutes: number | null;
+  gapMinutes: number | null;
+  resolutionSummary: string;
+  overrideReason: string;
+  overriddenBy: { id: string; fullName: string } | null;
+  overriddenAt: string | null;
+  detectedAt: string;
+}
+
+export interface ExamConflictAffectedStudent {
+  conflictId: string;
+  status: ExamConflictStatus;
+  description: string;
+  overrideReason: string;
+  student: Pick<ExamConflictStudent, 'id' | 'fullName' | 'studentId' | 'major'> | null;
+}
+
+export interface ExamConflictGroup {
+  groupKey: string;
+  conflictType: ExamConflictType;
+  severity: ExamSeverity;
+  isMandatory: boolean;
+  sampleConflictId: string;
+  openCount: number;
+  underReviewCount: number;
+  resolvedCount: number;
+  overriddenCount: number;
+  exams: ExamConflictExam[];
+  affectedStudents: ExamConflictAffectedStudent[];
+}
+
+export interface ExamOperationalWarning {
+  type: 'ROOM_UNAVAILABLE' | 'ROOM_CAPACITY' | 'ROOM_CLASH' | 'INVIGILATOR_CLASH';
+  severity: ExamSeverity;
+  examId: string;
+  otherExamId?: string;
+  courseCode: string;
+  message: string;
+}
+
+export interface ExamSuggestionConstraints {
+  insidePeriod: boolean;
+  durationPreserved: boolean;
+  fixedConstraintsRespected: boolean;
+  roomAvailable: boolean;
+  roomCapacityOk: boolean;
+  invigilatorsAvailable: boolean;
+  restGapOk: boolean;
+  zeroNewStudentConflicts: boolean;
+  notes: string[];
+}
+
+export interface ExamSuggestion {
+  id: string;
+  conflictId: string;
+  targetExam: {
+    id: string;
+    courseCode: string;
+    courseName: string;
+    currentDate: string;
+    currentStartTime: string;
+    currentEndTime: string;
+    currentRoomCode: string;
+  } | null;
+  proposedDate: string;
+  startTime: string;
+  endTime: string;
+  roomId: string | null;
+  roomCode: string;
+  roomCapacity: number | null;
+  score: number;
+  affectedStudentsCount: number;
+  newConflictsCreated: number;
+  isFeasible: boolean;
+  constraintResults: ExamSuggestionConstraints;
+}
+
+export interface ExamSlotSnapshot {
+  examDate: string;
+  startTime: string;
+  endTime: string;
+  roomId: string | null;
+  roomCode: string;
+}
+
+export interface ExamRevalidation {
+  valid: boolean;
+  blockers: string[];
+  warnings: string[];
+  affectedStudentsCount: number;
+  checkedAt: string | null;
+}
+
+export interface ExamChangeRequest {
+  id: string;
+  periodId: string;
+  conflictId: string | null;
+  exam: {
+    id: string;
+    courseCode: string;
+    courseName: string;
+    examType: ExamType;
+    sectionLabel: string;
+  } | null;
+  oldValues: ExamSlotSnapshot;
+  proposedValues: ExamSlotSnapshot;
+  reason: string;
+  status: ExamChangeRequestStatus;
+  revalidationResult: ExamRevalidation;
+  requestedBy: { id: string; fullName: string } | null;
+  decidedBy: { id: string; fullName: string } | null;
+  decidedAt: string | null;
+  decisionNote: string;
+  createdAt: string;
+}
+
+export interface ExamIssue {
+  id: string;
+  periodId?: string | null;
+  periodName: string;
+  student?: ExamConflictStudent | null;
+  courseCode: string;
+  issueType: ExamIssueType;
+  description: string;
+  status: ExamIssueStatus;
+  coordinatorNote: string;
+  handledBy?: { id: string; fullName: string } | null;
+  handledAt: string | null;
+  createdAt: string;
+}
+
+export interface ExamAuditEvent {
+  id: string;
+  periodId: string | null;
+  examId: string | null;
+  conflictId: string | null;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  details: Record<string, unknown>;
+  timestamp: string;
+}
+
+export interface ExamVersionSnapshotEvent {
+  examId: string;
+  courseCode: string;
+  courseName: string;
+  examType: ExamType;
+  sectionLabel: string;
+  examDate: string;
+  startTime: string;
+  endTime: string;
+  roomCode: string;
+  enrolledCount: number;
+}
+
+export interface ExamScheduleVersion {
+  id: string;
+  versionNumber: number;
+  publishedAt: string;
+  publishedBy: { id: string; fullName: string; email: string } | null;
+  changeSummary: string;
+  openOverridesCount: number;
+  snapshotEvents: ExamVersionSnapshotEvent[];
+}
+
+export interface ExamSchedulesResponse {
+  versions: ExamScheduleVersion[];
+}
+
+export interface StudentExamTimetableExam {
+  id: string;
+  courseId: string;
+  courseCode: string;
+  courseName: string;
+  examType: ExamType;
+  sectionLabel: string;
+  examDate: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  roomCode: string;
+  building: string;
+  status: ExamEventStatus;
+  version: number;
+  conflictState: 'Clear' | 'Conflict' | 'Under Review' | 'Approved Exception';
+}
+
+export interface StudentExamTimetableConflict {
+  id: string;
+  conflictType: ExamConflictType;
+  severity: ExamSeverity;
+  isMandatory: boolean;
+  status: ExamConflictStatus;
+  description: string;
+  overlapMinutes: number | null;
+  gapMinutes: number | null;
+  detectedAt: string;
+  exams: Array<{
+    id: string;
+    courseCode: string;
+    courseName: string;
+    examDate: string;
+    startTime: string;
+    endTime: string;
+    roomCode: string;
+  }>;
+}
+
+export interface StudentExamTimetableResponse {
+  periods: Array<
+    Pick<ExamPeriod, 'id' | 'name' | 'examType' | 'startDate' | 'endDate' | 'status' | 'publishedVersion'> & {
+      allowStudentIssueReporting: boolean;
+      allowPeerConflictSharing: boolean;
+      termLabel: string;
+    }
+  >;
+  period: (StudentExamTimetableResponse['periods'][number] & { termLabel: string }) | null;
+  student: {
+    id: string;
+    fullName: string;
+    studentId: string;
+    studentType: StudentType;
+    major: string;
+    currentSemester: number;
+    studyGroup: string | null;
+  } | null;
+  exams: StudentExamTimetableExam[];
+  conflicts: StudentExamTimetableConflict[];
+  summary: {
+    totalExams: number;
+    openConflicts: number;
+    underReviewConflicts: number;
+    resolvedConflicts: number;
+    overriddenConflicts: number;
+  };
+  latestPublishedVersion: { versionNumber: number; publishedAt: string } | null;
+}
+
+export interface AdvisorExamOverview {
+  period: { id: string; name: string; status: ExamPeriodStatus; termLabel?: string } | null;
+  students: Array<
+    Pick<ExamConflictStudent, 'id' | 'fullName' | 'studentId' | 'studentType' | 'major' | 'currentSemester'> & {
+      openConflicts: number;
+      underReviewConflicts: number;
+      resolvedConflicts: number;
+      overriddenConflicts: number;
+    }
+  >;
+}
+
+export interface ExamShare {
+  id: string;
+  sharedWith?: { id: string; fullName: string; studentId: string } | null;
+  owner?: { id: string; fullName: string; studentId: string } | null;
+  note: string;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface ExamSharesResponse {
+  studentType: StudentType;
+  outgoingShares: ExamShare[];
+  incomingShares: ExamShare[];
+  peerCandidates: Array<{ id: string; fullName: string; studentId: string }>;
+}
+
+export interface ExamPeerConflictResponse {
+  student: { id: string; fullName: string; studentId: string };
+  period: StudentExamTimetableResponse['period'];
+  share: { id: string; note: string; expiresAt: string | null; createdAt: string };
+  summary: StudentExamTimetableResponse['summary'];
+  conflicts: StudentExamTimetableConflict[];
+}

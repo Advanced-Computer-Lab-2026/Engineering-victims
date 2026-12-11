@@ -51,6 +51,8 @@ const InstallmentBillingPage = React.lazy(() => import('./pages/InstallmentBilli
 const ExtraHoursFinancePage = React.lazy(() => import('./pages/ExtraHoursFinancePage'));
 const MeetingsPage = React.lazy(() => import('./pages/MeetingsPage'));
 const AcademicPathPage = React.lazy(() => import('./pages/AcademicPathPage'));
+const ExamConflictsPage = React.lazy(() => import('./pages/ExamConflictsPage'));
+const ExamTimetablePage = React.lazy(() => import('./pages/ExamTimetablePage'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -119,6 +121,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/coordinator/pending-work" element={<PendingWorkDashboardPage />} />
           <Route path="/coordinator/queue" element={<CoordinatorQueuePage />} />
           <Route path="/schedule-history" element={<ScheduleActivityHistoryPage />} />
+          <Route path="/exam-conflicts" element={<ExamConflictsPage />} />
           <Route path="/advisors" element={<AdvisorsPage />} />
           <Route path="/schedule-templates" element={<ScheduleTemplatesPage />} />
           <Route path="/semester-standings" element={<SemesterStandingsPage />} />
@@ -197,6 +200,27 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           }
         >
           <Route path="/meetings" element={<MeetingsPage />} />
+        </Route>
+
+        {/* FR-07/FR-09: students read their own published exam timetable;
+            Advisors, Coordinators and Administrators get the read-only view. */}
+        <Route
+          element={
+            <ProtectedRoute roles={['Student', 'Advisor', 'Coordinator', 'Administrator']}>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/exam-timetable" element={<ExamTimetablePage />} />
+        </Route>
+        <Route
+          element={
+            <ProtectedRoute roles={['Advisor', 'Coordinator', 'Administrator']}>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/exam-timetable/:studentId" element={<ExamTimetablePage />} />
         </Route>
 
         {/* Req 54: Advisors and Coordinators open any advising student's history. */}

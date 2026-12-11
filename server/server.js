@@ -43,6 +43,17 @@ const { startAdvisingReminderWorker } = require("./services/advisingReminderServ
 const semesterStandingRoutes = require("./routes/semesterStandingRoutes");
 const extraHoursRoutes = require("./routes/extraHoursRoutes");
 const ExtraHoursRequest = require("./models/ExtraHoursRequest");
+const ExamRoom = require("./models/ExamRoom");
+const ExamPeriod = require("./models/ExamPeriod");
+const ExamEvent = require("./models/ExamEvent");
+const ExamInvigilatorAssignment = require("./models/ExamInvigilatorAssignment");
+const ExamConflict = require("./models/ExamConflict");
+const ExamResolutionOption = require("./models/ExamResolutionOption");
+const ExamChangeRequest = require("./models/ExamChangeRequest");
+const ExamScheduleVersion = require("./models/ExamScheduleVersion");
+const ExamAuditEvent = require("./models/ExamAuditEvent");
+const ExamConflictShare = require("./models/ExamConflictShare");
+const ExamIssueReport = require("./models/ExamIssueReport");
 
 if (ensureEnvFile()) {
   console.log("Created server/.env with a default local MongoDB connection.");
@@ -87,6 +98,14 @@ app.use("/api/billing", require("./routes/installmentBillingRoutes"));
 app.use("/api/swaps", swapRequestRoutes);
 app.use("/api/coordinator", coordinatorDashboardRoutes);
 app.use("/api/schedule-history", scheduleActivityRoutes);
+app.use("/api/exam-periods", require("./routes/examPeriodRoutes"));
+app.use("/api/exams", require("./routes/examRoutes"));
+app.use("/api/exam-rooms", require("./routes/examRoomRoutes"));
+app.use("/api/exam-conflicts", require("./routes/examConflictRoutes"));
+app.use("/api/exam-change-requests", require("./routes/examChangeRequestRoutes"));
+app.use("/api/exam-shares", require("./routes/examShareRoutes"));
+app.use("/api/exam-issues", require("./routes/examIssueRoutes"));
+app.use("/api", require("./routes/examAuditAndAdvisorRoutes"));
 app.get("/", (req, res) => res.send("API running..."));
 
 const PORT = process.env.PORT || 5000;
@@ -144,6 +163,17 @@ async function startServer() {
       ExtraHoursRequest.init(),
       SwapRequest.init(),
       ScheduleActivityLog.init(),
+      ExamRoom.init(),
+      ExamPeriod.init(),
+      ExamEvent.init(),
+      ExamInvigilatorAssignment.init(),
+      ExamConflict.init(),
+      ExamResolutionOption.init(),
+      ExamChangeRequest.init(),
+      ExamScheduleVersion.init(),
+      ExamAuditEvent.init(),
+      ExamConflictShare.init(),
+      ExamIssueReport.init(),
     ]);
     const stopNotificationWorker = startNotificationWorker({ beforeBatch: flushStudentNotifications });
     const stopProbationWorker = startProbationWorker();

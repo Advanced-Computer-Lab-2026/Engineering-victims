@@ -28,6 +28,16 @@ const CalendarConnection = require('../models/CalendarConnection');
 const CalendarOAuthState = require('../models/CalendarOAuthState');
 const CalendarEvent = require('../models/CalendarEvent');
 const AdvisingMeeting = require('../models/AdvisingMeeting');
+const ExamPeriod = require('../models/ExamPeriod');
+const ExamEvent = require('../models/ExamEvent');
+const ExamRoom = require('../models/ExamRoom');
+const ExamConflict = require('../models/ExamConflict');
+const ExamResolutionOption = require('../models/ExamResolutionOption');
+const ExamChangeRequest = require('../models/ExamChangeRequest');
+const ExamScheduleVersion = require('../models/ExamScheduleVersion');
+const ExamIssueReport = require('../models/ExamIssueReport');
+const ExamConflictShare = require('../models/ExamConflictShare');
+const ExamInvigilatorAssignment = require('../models/ExamInvigilatorAssignment');
 const { COURSES } = require('./courseCatalogue');
 const { recalculate } = require('../services/workflowService');
 // The single source of truth for how many lecture/tutorial/lab rows a course
@@ -44,6 +54,7 @@ const { seedExtraHoursRequests } = require('./extraHoursDemoSeed');
 const { seedExtraHoursPayments } = require('./extraHoursPaymentDemoSeed');
 const { seedMandatoryRemovalRequests } = require('./mandatoryRemovalDemoSeed');
 const { seedAdvisingMeetingDemo } = require('./advisingMeetingDemoSeed');
+const { seedExamConflictDemo } = require('./examConflictDemoSeed');
 const {
   seedFullSlots,
   seedAdvisingDrafts,
@@ -758,6 +769,16 @@ const seed = async () => {
   await CalendarOAuthState.deleteMany({});
   await CalendarEvent.deleteMany({});
   await AdvisingMeeting.deleteMany({});
+  await ExamConflict.deleteMany({});
+  await ExamResolutionOption.deleteMany({});
+  await ExamChangeRequest.deleteMany({});
+  await ExamScheduleVersion.deleteMany({});
+  await ExamIssueReport.deleteMany({});
+  await ExamConflictShare.deleteMany({});
+  await ExamInvigilatorAssignment.deleteMany({});
+  await ExamEvent.deleteMany({});
+  await ExamPeriod.deleteMany({});
+  await ExamRoom.deleteMany({});
   // Drafts are runtime-only too (seed() never writes one), and they hold a
   // student id directly rather than through a schedule row, so leaving them
   // behind is exactly the orphan this block exists to prevent: the database
@@ -859,6 +880,10 @@ const seed = async () => {
   const exitExamRequests = await seedExitExamRequests({ students, users: created });
   const semesterStandings = await seedSemesterStandingHistory({ students, terms, users: created });
   const advisingMeetings = await seedAdvisingMeetingDemo({ students, users: created });
+  // FR-01 – FR-12: a published exam sitting followed by two draft moves, so the
+  // workspace opens with real conflict groups, suggestions, a pending change
+  // request, student issues and a peer share.
+  const examConflicts = await seedExamConflictDemo({ terms, users: created, students });
 
   // Req 35-39: the swap requests the swaps screen reads, for the students the
   // seed marks with a swap workflowStatus. Built through the same lazy seeder
@@ -957,6 +982,7 @@ const seed = async () => {
     scheduleActivityLogs,
     semesterStandings,
     advisingMeetings: advisingMeetings.meetings,
+    examConflicts,
     notifications: notifications.length,
   };
 };
