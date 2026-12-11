@@ -27,3 +27,18 @@ describe('AI Academic Path navigation', () => {
     }
   });
 });
+
+describe('Group Projects navigation', () => {
+  it('shows Group Projects under Studies for every role and both student types', () => {
+    for (const studentType of ['Normal Student', 'Advising Student']) {
+      const sections = groupedNavItems(visibleNavItems('Student', studentType));
+      const studies = sections.find(({ group }) => group === 'Studies');
+      assert.ok(studies?.items.some(({ to }) => to === '/projects'));
+    }
+    for (const role of ['Advisor', 'Coordinator', 'Administrator']) {
+      const sections = groupedNavItems(visibleNavItems(role));
+      const studies = sections.find(({ group }) => group === 'Studies');
+      assert.ok(studies?.items.some(({ to }) => to === '/projects'));
+    }
+  });
+});

@@ -57,6 +57,8 @@ const InternshipsPage = React.lazy(() => import('./pages/InternshipsPage'));
 const InternshipFormPage = React.lazy(() => import('./pages/InternshipFormPage'));
 const InternshipDetailPage = React.lazy(() => import('./pages/InternshipDetailPage'));
 const InternshipReportPage = React.lazy(() => import('./pages/InternshipReportPage'));
+const ProjectMatchmakingListPage = React.lazy(() => import('./pages/ProjectMatchmakingListPage'));
+const ProjectMatchmakingDetailPage = React.lazy(() => import('./pages/ProjectMatchmakingDetailPage'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -79,6 +81,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/internships" element={<InternshipsPage />} />
           <Route path="/internships/:id" element={<InternshipDetailPage />} />
           <Route path="/internship-reports/:reportId" element={<InternshipReportPage />} />
+          <Route path="/projects" element={<ProjectMatchmakingListPage />} />
+          <Route path="/projects/:projectId" element={<ProjectMatchmakingDetailPage />} />
         </Route>
         <Route
           element={

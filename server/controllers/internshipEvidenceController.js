@@ -171,7 +171,7 @@ exports.deleteHourLog = handle(async (req, res) => {
   const log = await loadLog(req.params.logId);
   const { internship } = await loadInternshipFor(actor, log.internship, ['owner']);
   if (log.status === 'Approved') throw httpError(409, 'Approved hours stay on the record. Ask your advisor if one is wrong.');
-  if (TERMINAL_STATUSES.includes(internship.status)) throw httpError(409, `The internship is ${internship.status}, so its hours are locked.`);
+  if (internship.status !== 'Active') throw httpError(409, `The internship is ${internship.status}, so its hours are locked.`);
   await log.deleteOne();
   await recordInternshipAudit({ internship, actor, action: 'hour_log.deleted', summary: `${rules.isoDate(log.workDate)} ${log.startTime}–${log.endTime} (${log.status})`, metadata: { logId: String(log._id) } });
   res.status(204).end();

@@ -42,10 +42,23 @@ const localInputValue = (date: Date) =>
   new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 const serviceName = (meeting: Meeting) => {
-  if (meeting.linkSource === 'google' || !meeting.joinUrl) return 'Google Meet';
-  const host = new URL(meeting.joinUrl).hostname;
-  if (host.endsWith('zoom.us')) return 'Zoom';
-  if (host.startsWith('teams.')) return 'Microsoft Teams';
+  if (meeting.linkSource === 'google') return 'Google Meet';
+  if (!meeting.joinUrl) return 'Online meeting';
+  let host: string;
+  try {
+    host = new URL(meeting.joinUrl).hostname.toLowerCase();
+  } catch {
+    return 'Online meeting';
+  }
+  if (host === 'zoom.us' || host.endsWith('.zoom.us')) return 'Zoom';
+  if (
+    host === 'teams.microsoft.com' ||
+    host.endsWith('.teams.microsoft.com') ||
+    host === 'teams.live.com' ||
+    host.endsWith('.teams.live.com')
+  ) {
+    return 'Microsoft Teams';
+  }
   return 'Google Meet';
 };
 
@@ -146,11 +159,14 @@ const GoogleAccountRow: React.FC<{
 
 const ScheduleForm: React.FC<{
   students: MeetingStudent[];
+  studentsLoading: boolean;
+  isCoordinator: boolean;
   google: GoogleStatus | null;
   initialStudentId: string;
   onCreated: (meeting: Meeting) => void;
+  onGoogleStatusStale: () => void;
   googleRow: React.ReactNode;
-}> = ({ students, google, initialStudentId, onCreated, googleRow }) => {
+}> = ({ students, studentsLoading, isCoordinator, google, initialStudentId, onCreated, onGoogleStatusStale, googleRow }) => {
   const googleReady = Boolean(google?.configured && google.connected && !google.needsReconnect);
   const [studentId, setStudentId] = useState(initialStudentId);
   const [topic, setTopic] = useState('');
@@ -186,6 +202,7 @@ const ScheduleForm: React.FC<{
       onCreated(meeting);
     } catch (caught) {
       setError(errorText(caught, 'The meeting could not be scheduled.'));
+      if (source === 'google') onGoogleStatusStale();
     } finally {
       setSaving(false);
     }
@@ -220,9 +237,13 @@ const ScheduleForm: React.FC<{
           <CalendarPlus className="h-5 w-5" aria-hidden />
           Schedule a meeting
         </h2>
-        {students.length === 0 ? (
+        {studentsLoading ? (
+          <p className="text-body text-on-surface-variant">Loading advising students…</p>
+        ) : students.length === 0 ? (
           <p className="text-body text-on-surface-variant">
-            You have no advising students assigned, so there is nobody to meet yet.
+            {isCoordinator
+              ? 'There are no active advising students available to schedule with yet.'
+              : 'You have no advising students assigned, so there is nobody to meet yet.'}
           </p>
         ) : (
           <>
@@ -304,6 +325,7 @@ const MeetingsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [students, setStudents] = useState<MeetingStudent[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(isStaff);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -330,9 +352,13 @@ const MeetingsPage: React.FC = () => {
   }, []);
 
   const loadStaffData = useCallback(async () => {
-    const [studentList, status] = await Promise.all([fetchMeetingStudents(), fetchGoogleStatus()]);
-    setStudents(studentList);
-    setGoogle(status);
+    try {
+      const [studentList, status] = await Promise.all([fetchMeetingStudents(), fetchGoogleStatus()]);
+      setStudents(studentList);
+      setGoogle(status);
+    } finally {
+      setStudentsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -436,9 +462,16 @@ const MeetingsPage: React.FC = () => {
             ? 'Schedule online meetings with your advising students. The call runs in Google Meet, Zoom or Teams.'
             : 'Online meetings with your Advisor or Coordinator. Join opens the call in a new tab.'
         }
-        onOpenNav={() => document.dispatchEvent(new CustomEvent('toggle-nav'))}
         meta={
-          <CustomButton variant="secondary" size="sm" onClick={() => void load()} icon={<RotateCcw className="h-4 w-4" aria-hidden />}>
+          <CustomButton
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              void load();
+              if (isStaff) void loadStaffData().catch(() => {});
+            }}
+            icon={<RotateCcw className="h-4 w-4" aria-hidden />}
+          >
             Refresh
           </CustomButton>
         }
@@ -453,9 +486,12 @@ const MeetingsPage: React.FC = () => {
       {isStaff && (
         <ScheduleForm
           students={students}
+          studentsLoading={studentsLoading}
+          isCoordinator={user?.role === 'Coordinator'}
           google={google}
           initialStudentId={initialStudentId}
           googleRow={<GoogleAccountRow status={google} busy={googleBusy} onConnect={() => void connectGoogle()} onDisconnect={() => void disconnect()} />}
+          onGoogleStatusStale={() => void loadStaffData().catch(() => {})}
           onCreated={(meeting) => {
             setNotice({ tone: 'success', message: `"${meeting.topic}" is scheduled. The student was notified.` });
             void load();

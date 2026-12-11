@@ -262,7 +262,7 @@ const StudentDetailPage: React.FC = () => {
                   Graduation plan
                 </CustomButton>
               )}
-              {canViewHistory && (
+              {canViewHistory && student.isActive && (
                 <CustomButton
                   variant="secondary"
                   size="sm"

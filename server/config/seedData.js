@@ -38,6 +38,18 @@ const ExamScheduleVersion = require('../models/ExamScheduleVersion');
 const ExamIssueReport = require('../models/ExamIssueReport');
 const ExamConflictShare = require('../models/ExamConflictShare');
 const ExamInvigilatorAssignment = require('../models/ExamInvigilatorAssignment');
+const Internship = require('../models/Internship');
+const InternshipDocument = require('../models/InternshipDocument');
+const InternshipHourLog = require('../models/InternshipHourLog');
+const InternshipProgressReport = require('../models/InternshipProgressReport');
+const InternshipReportShare = require('../models/InternshipReportShare');
+const InternshipReportComment = require('../models/InternshipReportComment');
+const InternshipAuditEvent = require('../models/InternshipAuditEvent');
+const InternshipPolicy = require('../models/InternshipPolicy');
+const CourseProject = require('../models/CourseProject');
+const ProjectTeam = require('../models/ProjectTeam');
+const ProjectJoinRequest = require('../models/ProjectJoinRequest');
+const ProjectMatchmakingAuditEvent = require('../models/ProjectMatchmakingAuditEvent');
 const { COURSES } = require('./courseCatalogue');
 const { recalculate } = require('../services/workflowService');
 // The single source of truth for how many lecture/tutorial/lab rows a course
@@ -56,6 +68,7 @@ const { seedMandatoryRemovalRequests } = require('./mandatoryRemovalDemoSeed');
 const { seedAdvisingMeetingDemo } = require('./advisingMeetingDemoSeed');
 const { seedExamConflictDemo } = require('./examConflictDemoSeed');
 const { seedInternshipDemo } = require('./internshipDemoSeed');
+const { seedProjectMatchmakingDemo } = require('./projectMatchmakingDemoSeed');
 const {
   seedFullSlots,
   seedAdvisingDrafts,
@@ -794,6 +807,18 @@ const seed = async () => {
   await UniversityInstallment.deleteMany({});
   await InstallmentPlanAssignment.deleteMany({});
   await InstallmentPlan.deleteMany({});
+  await InternshipReportComment.deleteMany({});
+  await InternshipReportShare.deleteMany({});
+  await InternshipProgressReport.deleteMany({});
+  await InternshipHourLog.deleteMany({});
+  await InternshipDocument.deleteMany({});
+  await InternshipAuditEvent.deleteMany({});
+  await Internship.deleteMany({});
+  await InternshipPolicy.deleteMany({});
+  await ProjectMatchmakingAuditEvent.deleteMany({});
+  await ProjectJoinRequest.deleteMany({});
+  await ProjectTeam.deleteMany({});
+  await CourseProject.deleteMany({});
 
   const created = await User.create([
     ...ADVISORS.map((advisor) => ({ ...advisor, password: 'password123', isActive: true })),
@@ -887,6 +912,8 @@ const seed = async () => {
   const examConflicts = await seedExamConflictDemo({ terms, users: created, students });
   // Internship Verification System: one internship at every lifecycle stage.
   const internships = await seedInternshipDemo();
+  // Group Project Matchmaking: Open (autofill on/off) and 1-Day Notice demo fixtures.
+  const projects = await seedProjectMatchmakingDemo();
 
   // Req 35-39: the swap requests the swaps screen reads, for the students the
   // seed marks with a swap workflowStatus. Built through the same lazy seeder

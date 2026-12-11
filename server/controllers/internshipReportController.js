@@ -165,6 +165,7 @@ exports.deleteReport = handle(async (req, res) => {
   const actor = await loadActor(req);
   const { report, internship, access } = await loadReportFor(actor, req.params.reportId);
   if (access !== 'owner') throw httpError(403, 'Only the student who wrote this report can delete it.');
+  if (TERMINAL_STATUSES.includes(internship.status)) throw httpError(409, `The internship is ${internship.status}, so its reports are locked.`);
   if (report.status !== 'Draft') throw httpError(409, 'Only draft reports can be deleted.');
   await Promise.all([report.deleteOne(), InternshipReportShare.deleteMany({ report: report._id }), InternshipReportComment.deleteMany({ report: report._id })]);
   await recordInternshipAudit({ internship, actor, action: 'report.deleted', summary: `Draft ${report.kind.toLowerCase()} report deleted`, metadata: { reportId: String(report._id) } });

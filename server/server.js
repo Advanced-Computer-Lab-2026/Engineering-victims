@@ -37,12 +37,14 @@ const calendarRoutes = require("./routes/calendarRoutes");
 const CalendarConnection = require("./models/CalendarConnection");
 const CalendarOAuthState = require("./models/CalendarOAuthState");
 const CalendarEvent = require("./models/CalendarEvent");
+const AdvisingMeeting = require("./models/AdvisingMeeting");
 const SemesterStanding = require("./models/SemesterStanding");
 const ProbationWarning = require("./models/ProbationWarning");
 const SwapRequest = require("./models/SwapRequest");
 const ScheduleActivityLog = require("./models/ScheduleActivityLog");
 const { startProbationWorker } = require("./services/probationService");
 const { startAdvisingReminderWorker } = require("./services/advisingReminderService");
+const { startProjectMatchmakingWorker } = require("./services/projectLifecycleService");
 const semesterStandingRoutes = require("./routes/semesterStandingRoutes");
 const extraHoursRoutes = require("./routes/extraHoursRoutes");
 const ExtraHoursRequest = require("./models/ExtraHoursRequest");
@@ -60,6 +62,9 @@ const ExamIssueReport = require("./models/ExamIssueReport");
 const internshipModels = [
   "Internship", "InternshipDocument", "InternshipHourLog", "InternshipProgressReport",
   "InternshipReportShare", "InternshipReportComment", "InternshipAuditEvent", "InternshipPolicy",
+].map((name) => require(`./models/${name}`));
+const projectMatchmakingModels = [
+  "CourseProject", "ProjectTeam", "ProjectJoinRequest", "ProjectMatchmakingAuditEvent",
 ].map((name) => require(`./models/${name}`));
 
 if (ensureEnvFile()) {
@@ -116,6 +121,7 @@ app.use("/api", require("./routes/examAuditAndAdvisorRoutes"));
 app.use("/api/internships", require("./routes/internshipRoutes"));
 app.use("/api/hour-logs", require("./routes/hourLogRoutes"));
 app.use("/api/progress-reports", require("./routes/progressReportRoutes"));
+app.use("/api/projects", require("./routes/projectMatchmakingRoutes"));
 app.get("/", (req, res) => res.send("API running..."));
 
 const PORT = process.env.PORT || 5000;
@@ -185,6 +191,7 @@ async function startServer() {
       CalendarConnection.init(),
       CalendarOAuthState.init(),
       CalendarEvent.init(),
+      AdvisingMeeting.init(),
       SemesterStanding.init(),
       ProbationWarning.init(),
       ExtraHoursRequest.init(),
@@ -202,14 +209,17 @@ async function startServer() {
       ExamConflictShare.init(),
       ExamIssueReport.init(),
       ...internshipModels.map((model) => model.init()),
+      ...projectMatchmakingModels.map((model) => model.init()),
     ]);
     const stopNotificationWorker = startNotificationWorker({ beforeBatch: flushStudentNotifications });
     const stopProbationWorker = startProbationWorker();
     const stopAdvisingReminderWorker = startAdvisingReminderWorker();
+    const stopProjectMatchmakingWorker = startProjectMatchmakingWorker();
     const httpServer = app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
     httpServer.on("close", stopNotificationWorker);
     httpServer.on("close", stopProbationWorker);
     httpServer.on("close", stopAdvisingReminderWorker);
+    httpServer.on("close", stopProjectMatchmakingWorker);
   } catch (err) {
     console.error("Startup error:", err.message);
     console.error(`\nCould not connect to MongoDB at: ${MONGODB_URI}`);

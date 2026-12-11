@@ -95,7 +95,10 @@ const requestJson = async ({
     throw new GeminiError('Gemini returned an unreadable response.', { code: 'bad_response' });
   }
 
-  const text = body?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('');
+  const text = body?.candidates?.[0]?.content?.parts
+    ?.filter((part) => !part.thought)
+    .map((part) => part.text ?? '')
+    .join('');
   if (!text) throw new GeminiError('Gemini returned no answer.', { code: 'empty' });
 
   try {

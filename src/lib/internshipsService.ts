@@ -329,6 +329,15 @@ export const resumeInternship = (id: string) => action(id, 'resume');
 export const recordRecommendation = (id: string, recommendation: string, comments: string) => action(id, 'advisor-recommendation', { recommendation, comments });
 export const finalReview = (id: string, decision: string, comments: string) => action(id, 'final-review', { decision, comments });
 
+const inferMimeType = (file: File) => {
+  if (file.type) return file.type;
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  return 'application/octet-stream';
+};
+
 /** The file is the request body; JSON headers would corrupt it, so this bypasses apiFetch's defaults. */
 export const uploadDocument = async (id: string, file: File, documentType: DocumentType, note = '') => {
   const query = new URLSearchParams({ documentType, fileName: file.name, note }).toString();
@@ -336,7 +345,7 @@ export const uploadDocument = async (id: string, file: File, documentType: Docum
   try {
     response = await fetch(apiUrl(`${base(id)}/documents?${query}`), {
       method: 'POST',
-      headers: { ...authHeaders(), 'Content-Type': file.type || 'application/octet-stream' },
+      headers: { ...authHeaders(), 'Content-Type': inferMimeType(file) },
       body: file,
     });
   } catch {
@@ -359,6 +368,7 @@ export const downloadDocument = async (internshipId: string, doc: InternshipDocu
     throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
   }
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new CustomEvent('session-expired'));
     const payload = await response.json().catch(() => ({}));
     throw new ApiError(payload.message || `Download failed with status ${response.status}`, response.status);
   }

@@ -70,7 +70,7 @@ const InternshipReportPage: React.FC = () => {
     setDialogError(null);
     setReviewNote('');
   };
-  const act = async (task: () => Promise<ReportView | void>, message: string) => {
+  const act = async (task: () => Promise<ReportView | void>, message: string, inline = false) => {
     setBusy(true);
     setDialogError(null);
     try {
@@ -79,7 +79,9 @@ const InternshipReportPage: React.FC = () => {
       setDialog(null);
       setNotice({ tone: 'success', message });
     } catch (caught) {
-      setDialogError(errorText(caught, 'That did not go through.'));
+      const text = errorText(caught, 'That did not go through.');
+      if (inline) setNotice({ tone: 'error', message: text });
+      else setDialogError(text);
     } finally {
       setBusy(false);
     }
@@ -200,7 +202,7 @@ const InternshipReportPage: React.FC = () => {
                       </div>
                       {share.state === 'Active' && (
                         <CustomButton variant="danger-ghost" size="sm" icon={<UserMinus className="h-4 w-4" />} disabled={busy}
-                          onClick={() => act(() => revokeShare(report.id, share.id), `Access revoked for ${share.sharedWith?.fullName ?? 'the student'}.`)}>
+                          onClick={() => act(() => revokeShare(report.id, share.id), `Access revoked for ${share.sharedWith?.fullName ?? 'the student'}.`, true)}>
                           Revoke<span className="sr-only"> access for {share.sharedWith?.fullName}</span>
                         </CustomButton>
                       )}
@@ -235,7 +237,13 @@ const InternshipReportPage: React.FC = () => {
 
       <FormDialog open={dialog === 'share'} title="Share for peer feedback" description="Choose an Advising Student. They can read and comment until the expiry date, or until you revoke access."
         icon={<Share2 className="h-5 w-5" />} submitLabel="Share report" isSaving={busy} error={dialogError} onClose={() => !busy && setDialog(null)}
-        onSubmit={() => act(() => shareReport(report.id, peerId, new Date(`${expiry}T23:59:59`).toISOString()), 'Report shared. They were notified.')}>
+        onSubmit={() => {
+          if (!expiry) return setDialogError('Choose when access ends.');
+          const endOfDay = new Date(`${expiry}T23:59:59`);
+          if (Number.isNaN(endOfDay.getTime())) return setDialogError('Choose a valid expiry date.');
+          const clamped = new Date(Math.min(endOfDay.getTime(), Date.now() + 60 * 86400000 - 60000));
+          return act(() => shareReport(report.id, peerId, clamped.toISOString()), 'Report shared. They were notified.');
+        }}>
         <Select label="Advising Student" value={peerId} placeholder={peers ? 'Choose a student' : 'Loading…'} onChange={(e) => setPeerId(e.target.value)}
           options={(peers ?? []).map((p) => ({ value: p.id, label: `${p.fullName} · ${p.studentId} · ${p.major}` }))} />
         <CustomInput label="Access ends" type="date" value={expiry} min={inDays(1)} max={inDays(60)} hint="At most 60 days." onChange={(e) => setExpiry(e.target.value)} />

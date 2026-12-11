@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { z } = require('zod');
 const { GeminiError, generateJson, isConfigured, modelName } = require('./geminiClient');
-const { COURSE_CODE, MONTH_YEAR, promptPayload } = require('./academicPathAdviceService');
+const { COURSE_CODE, MONTH_YEAR, NON_COURSE_CODES, promptPayload } = require('./academicPathAdviceService');
 
 /**
  * The regulation facts the engine applies, in words, so Gemini can explain a
@@ -145,11 +145,15 @@ const buildAskPrompt = (path, question) =>
   ].join('\n');
 
 /** Every course code and month-year date the engine computed for this path. */
+const REGULATION_CODES = REGULATION_FACTS.flatMap((fact) => fact.match(COURSE_CODE) ?? []).filter(
+  (code) => !NON_COURSE_CODES.test(code)
+);
 const knownFacts = (path) => {
   const codes = new Set([
     ...path.routes.flatMap((route) => route.terms.flatMap((term) => term.courses.map((course) => course.code))),
     ...(path.priorities ?? []).map((priority) => priority.code),
     ...(path.repeatLimits ?? []).map((entry) => entry.code),
+    ...REGULATION_CODES,
   ]);
   const dates = new Set(
     path.routes
@@ -175,7 +179,7 @@ const isGrounded = (text, path, question = '') => {
   const named = text.match(MONTH_YEAR) ?? [];
   const citesComputed = named.some((date) => dates.has(date));
   return (
-    (text.match(COURSE_CODE) ?? []).every((code) => codes.has(code)) &&
+    (text.match(COURSE_CODE) ?? []).filter((code) => !NON_COURSE_CODES.test(code)).every((code) => codes.has(code)) &&
     named.every((date) => dates.has(date) || (asked.has(date) && citesComputed))
   );
 };

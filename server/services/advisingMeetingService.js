@@ -14,9 +14,17 @@ const MEETING_HOSTS = ['meet.google.com', 'zoom.us', 'teams.microsoft.com', 'tea
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const idOf = (value) => String(value?._id ?? value ?? '');
-const when = (date) => new Intl.DateTimeFormat('en-GB', {
-  timeZone: timezone(), dateStyle: 'medium', timeStyle: 'short',
-}).format(date);
+const when = (date) => {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone(), dateStyle: 'medium', timeStyle: 'short',
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short',
+    }).format(date);
+  }
+};
 
 const isMeetingUrl = (value) => {
   if (typeof value !== 'string' || value.length > 500) return false;
@@ -117,13 +125,17 @@ async function createGoogleMeet(userId, input, student) {
 
 /** Best effort: a cancelled meeting should not stay in the organizer's calendar. */
 async function removeGoogleEvent(organizerId, eventId) {
+  let connection = null;
   try {
-    const connection = await Connection.findOne({ user: organizerId }).select('+refreshToken');
+    connection = await Connection.findOne({ user: organizerId }).select('+refreshToken');
     if (!connection) return false;
     const token = await google.accessToken(google.decrypt(connection.refreshToken));
     await google.eventRequest(token, 'DELETE', eventId);
     return true;
   } catch (error) {
+    if (error.needsReconnect && connection) {
+      await Connection.updateOne({ _id: connection._id }, { $set: { needsReconnect: true } }).catch(() => {});
+    }
     return error.providerStatus === 404 || error.providerStatus === 410;
   }
 }
@@ -146,8 +158,8 @@ async function listMeetings(account) {
     const assigned = await Student.find({ assignedAdvisor: account._id }).distinct('_id');
     filter = { $or: [{ organizer: account._id }, { student: { $in: assigned } }] };
   }
-  const meetings = await AdvisingMeeting.find(filter).sort({ startsAt: 1 }).limit(500)
-    .populate('student', 'fullName studentId').populate('organizer', 'fullName role').lean();
+  const meetings = (await AdvisingMeeting.find(filter).sort({ startsAt: -1 }).limit(500)
+    .populate('student', 'fullName studentId').populate('organizer', 'fullName role').lean()).reverse();
   return meetings.map((meeting) => serialize(meeting, account));
 }
 

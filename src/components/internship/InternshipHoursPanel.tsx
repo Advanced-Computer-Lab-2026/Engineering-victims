@@ -75,6 +75,7 @@ const InternshipHoursPanel: React.FC<{ detail: InternshipDetail; onChanged: (not
       if (newSheet) {
         const { document } = await uploadDocument(internship.id, newSheet, 'Signed timesheet', `Timesheet for ${form.workDate || 'hour entry'}`);
         evidenceDocumentId = document.id;
+        setForm((f) => ({ ...f, evidenceDocumentId: document.id }));
         setNewSheet(null);
       }
       await createHourLog(internship.id, { ...form, breakMinutes: Number(form.breakMinutes) || 0, evidenceDocumentId: evidenceDocumentId || undefined });

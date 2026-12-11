@@ -9,11 +9,17 @@ const { askAboutPath, normalizeQuestion } = require('../services/academicPathAsk
  * Both Normal and Advising Students can read their own path.
  */
 const findOwnStudent = async (req) => {
-  const user = await User.findById(req.user.userId).select('email').lean();
+  const user = await User.findById(req.user.userId).select('email role isActive').lean();
   if (!user) return { status: 404, message: 'User not found' };
+  if (user.isActive === false || (user.role && user.role !== 'Student')) {
+    return { status: 403, message: 'This account cannot view an academic path.' };
+  }
 
   const student = await Student.findOne({ email: user.email });
   if (!student) return { status: 404, message: 'No student record is linked to this account.' };
+  if (student.isActive === false) {
+    return { status: 403, message: 'Your student account is inactive.' };
+  }
   return { student };
 };
 

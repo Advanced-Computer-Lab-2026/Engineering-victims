@@ -853,7 +853,7 @@ const buildAcademicPath = ({
   electivesTaken = null,
 }) => {
   const recordRemaining = history.remaining;
-  const remaining = [...recordRemaining, ...plannedExtras(electivesTaken)];
+  const remaining = recordRemaining.length > 0 ? [...recordRemaining, ...plannedExtras(electivesTaken)] : [];
   const gpaInfo = {
     gpa: history.summary.gpa,
     gradedHours: history.summary.gradedHours,
@@ -970,7 +970,7 @@ const buildAcademicPath = ({
         kind: 'makeup',
         badge: 'If you pass 2nd makeup',
         title: 'Only if you fail the first makeup and pass the second',
-        text: `This route assumes you do not pass the first makeup for ${codes}, sit the second attempt in the following makeup period (the revision week of ${secondTerm}) and pass it. A second attempt is allowed only with no more than ${SECOND_MAKEUP_MAX_FAILED} failed courses after the first one, and you have ${owed}. The two exams cost about LE ${secondFee.toLocaleString('en-US')} per course in total (LE ${MAKEUP_FEE_LE.toLocaleString('en-US')} then LE ${SECOND_MAKEUP_FEE_LE.toLocaleString('en-US')}). If you fail the second attempt you must repeat the course in the next semester that offers it, and no further makeup is allowed.`,
+        text: `This route assumes you do not pass the first makeup for ${codes}, sit the second attempt in the following makeup period (the revision week of ${secondTerm}) and pass it. A second attempt is allowed only with no more than ${SECOND_MAKEUP_MAX_FAILED} failed courses after the first one, and you have ${owed}. The two exams cost about LE ${secondFee.toLocaleString('en-US')} in total${candidates.length > 1 ? ` across the ${candidates.length} courses` : ''} (LE ${MAKEUP_FEE_LE.toLocaleString('en-US')} then LE ${SECOND_MAKEUP_FEE_LE.toLocaleString('en-US')} per course). If you fail the second attempt you must repeat the course in the next semester that offers it, and no further makeup is allowed.`,
         short: 'Only works if you fail the first makeup and pass the second.',
       };
       routes.push(secondRoute);
@@ -1196,7 +1196,9 @@ const buildAcademicPath = ({
     })),
     priorities: buildPriorities(remaining, impact, repeatLimits),
     assumptions: [
-      'Only the courses your major requires are planned; electives are not counted.',
+      Number.isInteger(electivesTaken)
+        ? 'Required courses for your major are planned from your academic record.'
+        : 'Only the courses your major requires are planned; electives are not counted.',
       'Courses you are taking this semester are assumed to be passed.',
       'Each semester is limited by your credit-hour allowance, which is lower on probation.',
       `Summer has two rounds, each limited to ${summerRoundLimit} credit hours and ${SUMMER_ROUND_MAX_COURSES} courses, and no financial aid or scholarship applies to Summer courses. Only the "Fastest with Summer" route uses them.`,

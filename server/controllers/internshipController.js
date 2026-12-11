@@ -306,6 +306,7 @@ exports.submitFinal = handle(async (req, res) => {
     apply: (doc) => {
       doc.finalSubmittedAt = new Date();
       doc.pendingRequest = { stage: null, message: '', requestedBy: null, requestedAt: null };
+      doc.advisorRecommendation = { recommendation: null, comments: '', advisor: null, submittedAt: null };
     },
   });
   const message = `${actor.fullName} submitted the final package for ${internship.role} at ${internship.companyName}.`;
@@ -509,6 +510,7 @@ exports.finalReview = handle(async (req, res) => {
       auditAction: 'final.evidence_requested', summary: why,
       apply: (doc) => {
         doc.pendingRequest = { stage: 'final', message: why, requestedBy: actor._id, requestedAt: new Date() };
+        doc.advisorRecommendation = { recommendation: null, comments: '', advisor: null, submittedAt: null };
         doc.reviews.push({ stage: 'final', decision: 'Additional evidence required', comments: why, coordinator: actor._id });
       },
     });

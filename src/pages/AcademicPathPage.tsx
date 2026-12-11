@@ -299,7 +299,7 @@ const AcademicPathPage: React.FC = () => {
       <div className={`mt-3 grid gap-4 ${selected.condition ? 'lg:grid-cols-2 lg:gap-8' : ''}`}>
         <div className="space-y-1">
           <ExplanationLabel usesGemini={usesGemini} />
-          <ShortText text={adviceFor(selected.id)?.summary ?? ''} className="text-body text-on-surface" />
+          <ShortText key={selected.id} text={adviceFor(selected.id)?.summary ?? ''} className="text-body text-on-surface" />
           <p className="mb-0 text-caption text-on-surface-variant">
             <span className="font-medium">Trade-off: </span>
             {adviceFor(selected.id)?.tradeoff}
@@ -336,10 +336,10 @@ const AcademicPathPage: React.FC = () => {
         </div>
       )}
 
-      {selected.unplaced.length > 0 && (
+      {shownPlan.unplaced.length > 0 && (
         <div className="mt-3">
           <AlertBanner tone="error" title="This route cannot finish">
-            Not placed within the planning horizon: {selected.unplaced.map((course) => course.code).join(', ')}. Ask
+            Not placed within the planning horizon: {shownPlan.unplaced.map((course) => course.code).join(', ')}. Ask
             your Advisor about these courses.
           </AlertBanner>
         </div>

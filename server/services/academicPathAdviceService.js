@@ -189,6 +189,7 @@ const MONTH_YEAR =
   /\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b/g;
 const datesIn = (value) => String(value).match(MONTH_YEAR) ?? [];
 
+const NON_COURSE_CODES = /^(?:LE|GUC) \d{3,4}$/;
 const mergeAdvice = (path, fallback, answer) => {
   // Free text may only mention courses that are really in a route or priority.
   const known = new Set([
@@ -203,7 +204,7 @@ const mergeAdvice = (path, fallback, answer) => {
       .filter(Boolean)
   );
   const mentionsOnlyKnown = (value, dates = knownDates) =>
-    (String(value).match(COURSE_CODE) ?? []).every((code) => known.has(code)) &&
+    (String(value).match(COURSE_CODE) ?? []).filter((code) => !NON_COURSE_CODES.test(code)).every((code) => known.has(code)) &&
     datesIn(value).every((date) => dates.has(date));
   const safe = (value, alternative, dates) => (mentionsOnlyKnown(value, dates) ? value : alternative);
   const ownDates = (id) => {
@@ -287,6 +288,7 @@ module.exports = {
   GEMINI_RESPONSE_SCHEMA,
   COURSE_CODE,
   MONTH_YEAR,
+  NON_COURSE_CODES,
   promptPayload,
   buildFallbackAdvice,
   buildPrompt,

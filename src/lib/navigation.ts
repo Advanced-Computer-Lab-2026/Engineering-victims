@@ -128,6 +128,14 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['Student', 'Advisor', 'Coordinator', 'Administrator'],
     description: 'Register internships, upload company evidence, log and review hours and reports, and record the completion decision.',
   },
+  // Group Project Matchmaking: per-course team formation, private code requests, autofill and 1-day notice review.
+  {
+    to: '/projects', group: 'Studies',
+    label: 'Group Projects',
+    icon: Users,
+    roles: ['Student', 'Advisor', 'Coordinator', 'Administrator'],
+    description: 'Host or join course project teams, opt into post-deadline autofill, and manage 1-day notice merges.',
+  },
   {
     to: '/students', group: 'People',
     label: 'Students',
