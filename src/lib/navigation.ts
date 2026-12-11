@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Bell,
   BookOpen,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   ClipboardList,
@@ -14,6 +15,7 @@ import {
   ScrollText,
   SlidersHorizontal,
   Scale,
+  TriangleAlert,
   UserCog,
   Users,
   Video,
@@ -107,6 +109,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ScrollText,
     roles: ['Coordinator', 'Administrator'],
     description: 'Automatically recorded history of advising schedule processing and reopening actions.',
+  },
+  // FR-01 – FR-12: the Coordinator's exam conflict detection and resolution workspace.
+  {
+    to: '/exam-conflicts', group: 'Schedule',
+    label: 'Exam Conflicts',
+    icon: TriangleAlert,
+    roles: ['Coordinator', 'Administrator'],
+    description: 'Import exam sittings, detect conflicts across every enrolled student, resolve them and publish versioned timetables.',
   },
   {
     to: '/students', group: 'People',
@@ -312,6 +322,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: CalendarDays,
     roles: ['Student'],
     description: 'Your weekly timetable for the current term.',
+  },
+  // FR-07/FR-09: read-only exam timetable for students, Advisors and oversight.
+  {
+    to: '/exam-timetable', group: 'Schedule',
+    label: 'Exam Timetable',
+    labels: { Student: 'My Exam Timetable' },
+    icon: CalendarClock,
+    roles: ['Student', 'Advisor', 'Coordinator', 'Administrator'],
+    description: 'Published exam dates, rooms and conflict status. Students can report an issue; Advisors see assigned students read-only.',
   },
   {
     to: '/profile', group: 'Account',
