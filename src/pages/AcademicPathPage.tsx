@@ -225,7 +225,8 @@ const AcademicPathPage: React.FC = () => {
   useEffect(() => {
     if (scrollTick === 0) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    detailRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+    // 'start', not 'nearest': from a link below the plan (Ask about your path), 'nearest' lands on its end.
+    detailRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }, [scrollTick]);
 
   const choose = (routeId: string) => {
