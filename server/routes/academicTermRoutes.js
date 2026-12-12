@@ -3,7 +3,8 @@ const router = express.Router();
 const academicTermController = require('../controllers/academicTermController');
 const { authenticate, requireRole } = require('../middleware/authMiddleware');
 
-const staffReadOnly = [authenticate, requireRole('Coordinator', 'Administrator')];
+// Advisors read terms too: Course Slot Availability (Req 75) starts from the term list.
+const staffReadOnly = [authenticate, requireRole('Advisor', 'Coordinator', 'Administrator')];
 const administratorOnly = [authenticate, requireRole('Administrator')];
 
 router.get('/', ...staffReadOnly, academicTermController.listTerms);
