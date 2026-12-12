@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 // One-click demo setup: gets any Windows or Mac laptop ready to show every feature.
-// Start it by double-clicking "Start demo (Windows).cmd" or "Start demo (Mac).command" in the repo root.
-//   node scripts/demo-setup.mjs          set up and start the app
-//   node scripts/demo-setup.mjs --yes    same, without questions (keeps keys as they are, resets demo data)
-//   node scripts/demo-setup.mjs --stop   stop the demo database
+// People: double-click "Start demo (Windows).cmd" or "Start demo (Mac).command" in the repo root.
+// AI assistants and terminals: see "Demo setup" in AGENTS.md, or run with --help.
 // It never touches the laptop's own MongoDB: it runs its own one on port 27018,
 // with its data in <home>/GUC-Advising-Hub-demo (outside the repo).
 
@@ -22,15 +20,25 @@ const DB_PORT = 27018;
 const DB_URI = `mongodb://127.0.0.1:${DB_PORT}/university_schedule?replicaSet=rs0`;
 const WIN = platform() === 'win32';
 const HOME = process.env.GUC_DEMO_HOME || join(homedir(), 'GUC-Advising-Hub-demo');
-const SLIDES = join(REPO, 'presentation', 'GUC Advising Hub - Sprint 3.html');
 const args = new Set(process.argv.slice(2));
-const AUTO = args.has('--yes');
-
-const c = { b: s => `\x1b[1m${s}\x1b[0m`, g: s => `\x1b[32m${s}\x1b[0m`, y: s => `\x1b[33m${s}\x1b[0m`, r: s => `\x1b[31m${s}\x1b[0m`, i: s => `\x1b[36m${s}\x1b[0m` };
+const HELP = `Usage: node scripts/demo-setup.mjs [option]   (or: npm run demo -- [option])
+  (none)        set up what is missing and start the app; asks questions when run in a terminal
+  --yes         no questions: keeps keys as they are, keeps existing demo data
+  --reset       reload the demo data first (removes the Google connection; connect again after)
+  --setup-only  do everything except starting the app
+  --status      show whether the demo database and the app are running
+  --stop        stop the demo database (Ctrl+C stops the app)
+Exit code 0 = fine. It prints "DEMO READY http://localhost:5173" once the app answers,
+or "DEMO SETUP FAILED: <reason>" and exits with 1.`;
+// No terminal attached (an AI assistant, a script): never wait for an answer.
+const AUTO = args.has('--yes') || !process.stdin.isTTY;
+const COLOR = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+const paint = code => s => (COLOR ? `\x1b[${code}m${s}\x1b[0m` : s);
+const c = { b: paint(1), g: paint(32), y: paint(33), r: paint(31), i: paint(36) };
 const step = (n, t) => console.log(`\n${c.b(c.i(`[${n}/6]`))} ${c.b(t)}`);
 const ok = t => console.log(`  ${c.g('✓')} ${t}`);
 const warn = t => console.log(`  ${c.y('!')} ${t}`);
-function stop(t) { console.log(`\n  ${c.r('✗')} ${t}\n`); process.exit(1); }
+function stop(t) { console.log(`\n  ${c.r('✗')} ${t}\n\nDEMO SETUP FAILED: ${t}`); process.exit(1); }
 
 const rl = AUTO ? null : createInterface({ input: process.stdin, output: process.stdout });
 async function ask(q, def = '') {
@@ -137,7 +145,7 @@ async function keys() {
   const missing = wanted.filter(([k]) => !env[k]);
   if (!missing.length) ok('All keys are set');
   else if (!AUTO) {
-    console.log('  Paste each key and press Enter, or just press Enter to skip it. How to get them: presentation/Script.pdf.');
+    console.log('  Paste each key and press Enter, or just press Enter to skip it. How to get them: docs/demo-setup.md.');
     console.log('  Keys stay only in this laptop\'s server/.env, which git never uploads.');
     for (const [k, label] of missing) {
       const v = await ask(`${label}:`);
@@ -157,7 +165,7 @@ function openUrl(url) {
 
 function checklist() {
   console.log(`
-${c.b('Ready. Demo checklist')} (passwords: README, "Database seeding")
+${c.b('Ready. Demo accounts')} (passwords: README, "Database seeding")
   Normal window   http://localhost:5173   advisor@guc.edu.eg          Meetings: click "Connect Google" once
                   http://127.0.0.1:5173   coordinator@guc.edu.eg      Group Projects, Internship Verification, Exam Conflicts
                   http://[::1]:5173       ahmed.sherif@student...     Meetings
@@ -165,15 +173,26 @@ ${c.b('Ready. Demo checklist')} (passwords: README, "Database seeding")
                   http://127.0.0.1:5173   mariam.said@student...      Group Projects
                   http://[::1]:5173       samy.elgedaily@student...   My Exam Timetable
   Each address keeps its own login, so six people stay signed in at once.
-  Slides: ${SLIDES}
+  Guide and keys: docs/demo-setup.md
   Leave this window open while presenting. Ctrl+C stops the app.
 `);
 }
 
 // ------------------------------------------------------------------------------------------------
+const KNOWN = ['--yes', '--reset', '--setup-only', '--status', '--stop', '--help', '-h'];
+
 async function main() {
-  console.log(c.b('\nGUC Advising Hub · one-click demo setup\n'));
+  const unknown = [...args].filter(a => !KNOWN.includes(a));
+  if (unknown.length) stop(`Unknown option ${unknown.join(' ')}. Run with --help to see the options.`);
+  console.log(c.b('\nGUC Advising Hub · one-click demo setup') + (AUTO ? ' (no questions asked)\n' : '\n'));
+  if (args.has('--help') || args.has('-h')) { console.log(HELP); return; }
   if (args.has('--stop')) { await stopDb(); return; }
+  if (args.has('--status')) {
+    for (const [p, what] of [[DB_PORT, 'demo database'], [5000, 'API server'], [5173, 'web app']]) {
+      console.log(`  ${(await portOpen(p)) ? c.g('running') : c.y('stopped')}  ${what} (port ${p})`);
+    }
+    return;
+  }
 
   step(1, 'Checking the tools');
   if (+process.versions.node.split('.')[0] < 20) stop(`Node.js ${process.versions.node} is too old. Install the LTS version from https://nodejs.org, then run this again.`);
@@ -184,8 +203,10 @@ async function main() {
     : 'MongoDB is missing. Run: brew tap mongodb/brew && brew install mongodb-community   (Homebrew: https://brew.sh), then run this again.');
   ok(`MongoDB (${mongod})`);
   ok(`Project: ${REPO}`);
+  // A running copy of the app would write to the database while it is being reset.
+  for (const p of [5173, 5000]) if (await portOpen(p)) stop(`Port ${p} is already in use: another copy of the app is running. Press Ctrl+C in its window (or close it), then run this again.`);
 
-  step(2, 'Getting the latest main (what the TAs evaluate)');
+  step(2, 'Getting the latest main');
   const branch = out('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
   if (!branch) warn('This folder is not a git clone, so it is used as it is.');
   else if (out('git', ['status', '--porcelain', '--untracked-files=no'])) warn(`There are unsaved changes, so the project stays on "${branch}" as it is.`);
@@ -206,13 +227,15 @@ async function main() {
   await startDb(mongod);
   const users = await initReplicaSet();
   const env = { ...process.env, MONGODB_URI: DB_URI };
-  if (users === 0 || await yes('Reset the demo data to its starting state? (You will need to connect Google again.)', true)) {
+  if (users === 0 || args.has('--reset') || (!AUTO && await yes('Reset the demo data to its starting state? (You will need to connect Google again.)', false))) {
     const scripts = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).scripts || {};
     const seeds = scripts['demo:reset'] ? [['run', 'demo:reset']]
       : [['exec', '--', 'node', 'seed/seed.cjs'], ...['seed:academic-path', 'seed:meetings', 'seed:internships', 'seed:projects'].filter(s => scripts[s]).map(s => ['run', s])];
     for (const a of seeds) if (!run('npm', a, { env })) stop('Loading the demo data failed (see the messages above).');
     ok('Demo data loaded');
   } else ok('Kept the current data');
+
+  if (args.has('--setup-only')) { rl?.close(); console.log('\nDEMO SETUP DONE (app not started). Start it with: npm run demo -- --yes'); return; }
 
   step(6, 'Starting the app');
   for (const p of [5173, 5000]) if (await portOpen(p)) stop(`Port ${p} is already in use: close the other copy of the app (or its terminal) and run this again.`);
@@ -222,6 +245,7 @@ async function main() {
   if (!((await waitPort(5173, 120)) && (await waitPort(5000, 120)))) { warn('The app is taking long to start; check the messages above.'); return; }
   checklist();
   openUrl('http://localhost:5173');
+  console.log('DEMO READY http://localhost:5173');
 }
 
 main().catch(e => stop(e?.message || String(e)));
