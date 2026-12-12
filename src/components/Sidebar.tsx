@@ -51,8 +51,8 @@ const Sidebar: React.FC<SidebarProps> = ({ role, studentType = null, open, onClo
           {/* The emblem has a white arm, so it sits on a fixed dark tile in both themes. */}
           <img src="/guc-emblem.png" alt="GUC" width={40} height={40} className="h-10 w-10 rounded-lg bg-scrim" />
           <div className="min-w-0 flex-1">
-            <span className="block truncate text-body-lg font-bold tracking-tight text-on-surface">USMS Portal</span>
-            <p className="truncate text-caption text-on-surface-variant">GUC Scheduling</p>
+            <span className="block truncate text-body-lg font-bold tracking-tight text-on-surface">GUC Advising Hub</span>
+            <p className="truncate text-caption text-on-surface-variant">Schedules, advising and student services</p>
           </div>
           <button
             type="button"
