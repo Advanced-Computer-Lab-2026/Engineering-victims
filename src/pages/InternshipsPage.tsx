@@ -16,13 +16,16 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { errorText, formatDate, formatHours } from '../lib/internshipDisplay';
 import { fetchInternships, fetchSharedWithMe, type InternshipRow, type InternshipStatus, type SharedReportRow } from '../lib/internshipsService';
 
-/** Coordinator queue groups; the server resolves each to its statuses. */
+/**
+ * Coordinator queue groups, in the order an internship moves through them (the
+ * same steps as LIFECYCLE on the detail page). The server resolves each value to its statuses.
+ */
 const STAFF_TABS: { value: string; label: string; statuses: InternshipStatus[] }[] = [
-  { value: 'needs-review', label: 'Needs verification', statuses: ['Submitted', 'Coordinator Review'] },
+  { value: 'needs-review', label: 'To verify', statuses: ['Submitted', 'Coordinator Review'] },
+  { value: 'Changes Requested', label: 'Sent back', statuses: ['Changes Requested'] },
+  { value: 'tracking', label: 'Hours and reports', statuses: ['Active', 'On Hold'] },
   { value: 'Final Review', label: 'Final review', statuses: ['Final Review'] },
-  { value: 'tracking', label: 'Tracking', statuses: ['Active', 'On Hold'] },
-  { value: 'Changes Requested', label: 'With student', statuses: ['Changes Requested'] },
-  { value: 'closed', label: 'Closed', statuses: ['Completed', 'Rejected', 'Withdrawn'] },
+  { value: 'closed', label: 'Finished', statuses: ['Completed', 'Rejected', 'Withdrawn'] },
   { value: '', label: 'All', statuses: [] },
 ];
 

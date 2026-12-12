@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { navItemForPath, navLabel } from '../lib/navigation';
 import { useSession } from './useSession';
 
-const PRODUCT = 'USMS Portal';
+const PRODUCT = 'GUC Advising Hub';
 
 /** Keeps one descriptive document title per route. */
 export const usePageTitle = (title?: string) => {

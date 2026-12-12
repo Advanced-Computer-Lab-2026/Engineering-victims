@@ -75,7 +75,7 @@ const LoginPage: React.FC = () => {
           {/* The emblem sits on a dark tile in both themes, like the sidebar; the name is text, so it reads in light and dark. */}
           <img src="/guc-emblem.png" alt="" width={56} height={56} className="h-14 w-14 rounded-xl bg-scrim" />
           <p className="mt-3 text-caption font-medium uppercase tracking-eyebrow text-on-surface-variant">
-            German University in Cairo · USMS Portal
+            GUC Advising Hub · University Schedule Management System
           </p>
           <h1 className="mt-4 text-h2 font-bold tracking-tight text-on-surface">Welcome back</h1>
           <p className="mt-1 text-body text-on-surface-variant">Sign in with your GUC credentials</p>
