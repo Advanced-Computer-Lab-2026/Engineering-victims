@@ -52,7 +52,7 @@ const Sidebar: React.FC<SidebarProps> = ({ role, studentType = null, open, onClo
           <img src="/guc-emblem.png" alt="GUC" width={40} height={40} className="h-10 w-10 rounded-lg bg-scrim" />
           <div className="min-w-0 flex-1">
             <span className="block truncate text-body-lg font-bold tracking-tight text-on-surface">GUC Advising Hub</span>
-            <p className="truncate text-caption text-on-surface-variant">Schedules, advising and student services</p>
+            <p className="truncate text-caption text-on-surface-variant">Schedules and advising</p>
           </div>
           <button
             type="button"
