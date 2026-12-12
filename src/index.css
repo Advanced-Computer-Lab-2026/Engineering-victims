@@ -589,3 +589,43 @@
     content: none !important;
   }
 }
+
+/* ==========================================================================
+   Interaction feedback. Motion uses the duration and easing tokens only, and
+   the global prefers-reduced-motion rule in ui-system/tokens.css switches it off.
+   `scale` (not `transform`) so it never fights an element's own translate.
+   ========================================================================== */
+@keyframes press {
+  50% {
+    scale: 0.97;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--space-4) * -1);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-4);
+  }
+}
+
+/* A light press on every control the user clicks. */
+:is(button, [role='button'], [role='tab'], summary, a[href]:not(nav a, p a, li a)):not(:disabled):active {
+  animation: press var(--duration-fast) var(--ease-standard);
+}
+
+/* Dropdowns and menus appearing. */
+.motion-pop {
+  animation: pop-in var(--duration-fast) var(--ease-decelerate);
+}
+
+/* Content swapped in place (e.g. a different route's plan). */
+.motion-fade {
+  animation: fade-up var(--duration-base) var(--ease-decelerate);
+}

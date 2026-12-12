@@ -2,9 +2,10 @@ import React from 'react';
 
 /*
  * A flat illustrated face drawn from a hash of the name (decisions/008).
- * Every feature comes from the hash, so nothing is inferred from the name;
- * the one exception is that a "Dr." title can add glasses. Skin, hair and ink
- * are illustration colours; the backdrop and shirt use theme roles.
+ * The hash picks every feature; the name only decides two things: a "Dr."
+ * title can add glasses, and a first name on the list below picks from the
+ * longer hair styles (the product owner's call, recorded in decisions/008).
+ * Skin, hair and ink are illustration colours; the backdrop and shirt use theme roles.
  */
 const SKIN = ['#f2d3b9', '#e4b38e', '#c98d63', '#9f6b47', '#71462c'];
 const HAIR = ['#1d1716', '#3a271c', '#6a452b', '#8d8d97'];
@@ -30,6 +31,16 @@ const HAIR_STYLES = [
   'M12.6 14.6c.6-5 3.5-7.6 7.4-7.6s6.8 2.6 7.4 7.6c-2.1-1.9-4.6-2.8-7.4-2.8s-5.3.9-7.4 2.8z',
 ];
 
+/** Hair styles per look: short, curls and crop; or long and bun. */
+const SHORT_STYLES = [0, 1, 4];
+const LONG_STYLES = [LONG_HAIR, 3];
+/** Women's first names in the demo data, plus common ones, so new accounts look right too. */
+const WOMEN = new Set(
+  ('amira aya dina esraa farida habiba hana heba hind jana laila lina malak mariam meriam menna mona nada ' +
+    'nadine noha nour rana rania reem salma sara shahd yasmin').split(' ')
+);
+const firstName = (name: string) => name.replace(/^(dr|prof)\.?\s+/i, '').split(/\s+/)[0].toLowerCase();
+
 /** FNV-1a: the same name always gives the same face. */
 const hash = (text: string) => {
   let h = 2166136261;
@@ -52,7 +63,8 @@ const Avatar: React.FC<AvatarProps> = ({ name, size = 32, className = '' }) => {
   const h = hash(name);
   const skin = SKIN[(h >>> 3) % SKIN.length];
   const hair = HAIR[(h >>> 6) % HAIR.length];
-  const style = (h >>> 9) % HAIR_STYLES.length;
+  const styles = WOMEN.has(firstName(name)) ? LONG_STYLES : SHORT_STYLES;
+  const style = styles[(h >>> 9) % styles.length];
   const glasses = /^dr\b/i.test(name) && (h >>> 15) % 2 === 0;
 
   return (

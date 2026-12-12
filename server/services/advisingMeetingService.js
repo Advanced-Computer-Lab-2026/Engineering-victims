@@ -99,7 +99,7 @@ async function createGoogleMeet(userId, input, student) {
     token = await google.accessToken(google.decrypt(connection.refreshToken));
     event = await google.eventRequest(token, 'POST', '', {
       summary: `Advising meeting: ${input.topic}`,
-      description: `With ${student.fullName} (${student.studentId}). Scheduled in the USMS portal.`,
+      description: `With ${student.fullName} (${student.studentId}). Scheduled in GUC Advising Hub.`,
       start: { dateTime: input.startsAt.toISOString() },
       end: { dateTime: input.endsAt.toISOString() },
       conferenceData: {

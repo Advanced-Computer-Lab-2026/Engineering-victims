@@ -14,7 +14,7 @@ import { gapToFastest, plural } from '../lib/academicPathDisplay';
 import type { AcademicPathResponse, AcademicPathRoute } from '../lib/types';
 
 /** How many semesters a plan shows before "Show all". */
-const VISIBLE_TERMS = 3;
+const VISIBLE_TERMS = 4;
 
 /** "6 semesters + 2 Summer rounds": a Summer round is not a semester, so they are counted apart. */
 const spanText = (route: { semesterCount: number; summerRoundCount: number }) =>
@@ -128,53 +128,49 @@ interface RouteCardProps {
 }
 
 /**
- * One route as a selectable card: its name, its finish month and what it costs
- * in effort. A route that depends on something outside the student's control
- * shows its own date as "likely" and, when there is one, a best case.
+ * One route in the route list: its name, its finish month and how it compares
+ * with the Fastest route. A route that depends on something outside the
+ * student's control shows its condition and, when there is one, a best case.
+ * The details (semesters, peak hours) live in the plan beside the list.
  */
-const RouteCard: React.FC<RouteCardProps> = ({ route, isSelected, isRecommended, fastestFinish, onSelect }) => (
-  <button
-    type="button"
-    aria-pressed={isSelected}
-    onClick={onSelect}
-    className={`flex h-full min-h-11 flex-col rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-      isSelected
-        ? 'border-primary bg-primary-container text-on-primary-container'
-        : 'border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
-    }`}
-  >
-    <span className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-body font-semibold">{route.label}</span>
-      {isRecommended && (
-        <Badge tone="emerald" dot>
-          Recommended
-        </Badge>
+const RouteCard: React.FC<RouteCardProps> = ({ route, isSelected, isRecommended, fastestFinish, onSelect }) => {
+  const gap = fastestFinish ? gapToFastest(route.expectedFinish, fastestFinish) : null;
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onClick={onSelect}
+      className={`flex min-h-11 w-full flex-col rounded-lg border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        isSelected
+          ? 'border-primary bg-primary-container text-on-primary-container'
+          : 'border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container'
+      }`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-body font-semibold">{route.label}</span>
+        {isRecommended && (
+          <Badge tone="emerald" dot>
+            Recommended
+          </Badge>
+        )}
+      </span>
+      <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-body-lg font-bold tabular-nums">{route.expectedFinish ?? 'Not reachable'}</span>
+        {gap && <span className="text-caption opacity-80">{gap}</span>}
+      </span>
+      {route.bestCase && (
+        <span className="block text-caption opacity-80">
+          Best case: <span className="font-semibold tabular-nums">{route.bestCase.expectedFinish}</span>
+        </span>
       )}
       {route.condition && (
-        <Badge tone="amber" dot className="max-w-full !whitespace-normal leading-snug">
+        <Badge tone="amber" dot className="mt-2 max-w-full !whitespace-normal leading-snug">
           {route.condition.badge}
         </Badge>
       )}
-    </span>
-
-    <span className="mt-3 block text-caption opacity-80">{route.bestCase ? 'Likely finish' : 'Finish'}</span>
-    <span className="block text-h3 font-bold tabular-nums">{route.expectedFinish ?? 'Not reachable'}</span>
-    {fastestFinish && gapToFastest(route.expectedFinish, fastestFinish) && (
-      <span className="mt-1 block text-caption font-medium">{gapToFastest(route.expectedFinish, fastestFinish)}</span>
-    )}
-    {route.bestCase && (
-      <span className="mt-1 block text-caption">
-        Best case: <span className="font-semibold tabular-nums">{route.bestCase.expectedFinish}</span>
-      </span>
-    )}
-
-    <span className="mt-auto block pt-3 text-caption opacity-80">
-      {route.expectedFinish
-        ? `${spanText(route)} · most hours in one semester: ${route.peakHours}`
-        : 'Some courses cannot be placed in time.'}
-    </span>
-  </button>
-);
+    </button>
+  );
+};
 
 /**
  * AI Academic Path: three routes to graduation for a student.
@@ -221,12 +217,16 @@ const AcademicPathPage: React.FC = () => {
     void load();
   }, [load]);
 
-  // After a card is chosen, bring its plan into view (no animation if the user asks for none).
+  // After a route is chosen the plan swaps in place. The page only scrolls when the plan's top is out of
+  // view: on a phone (the list sits above the plan), from "Ask about your path" below it, or after reading
+  // far down a long plan. Picking routes side by side on a wide screen never moves the page.
   useEffect(() => {
-    if (scrollTick === 0) return;
+    const plan = detailRef.current;
+    if (scrollTick === 0 || !plan) return;
+    const top = plan.getBoundingClientRect().top;
+    if (top >= 0 && top < window.innerHeight * 0.6) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // 'start', not 'nearest': from a link below the plan (Ask about your path), 'nearest' lands on its end.
-    detailRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    plan.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }, [scrollTick]);
 
   const choose = (routeId: string) => {
@@ -263,26 +263,33 @@ const AcademicPathPage: React.FC = () => {
     ? new Date(data.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : '';
 
-  /** The open route's plan. It is placed right under the group of cards the route belongs to. */
+  /** The open route's plan. It always sits in the same place, beside (or, on a phone, under) the route list. */
   const shownPlan = selected ? (summerPlan === 'best' && selected.bestCase ? selected.bestCase : selected) : null;
   const detail = selected && shownPlan && (
     <section
       ref={detailRef}
       aria-labelledby="selected-heading"
-      className="mt-5 scroll-mt-4 border-t border-outline-variant pt-5"
+      aria-live="polite"
+      className="scroll-mt-4 border-t border-outline-variant pt-5 lg:border-t-0 lg:pt-0"
     >
       {/* Stays at the top while this plan is on screen, so you always know which route you are reading.
           The page area is padded p-4 / md:p-6 / lg:p-8 and a sticky element respects that padding, so the
-          negative top offset cancels it and the bar sits flush under the top bar. The matching negative side
-          margins make the bar run edge to edge, with its text still lined up with the cards. */}
-      <div className="sticky -top-4 z-sticky -mx-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-outline-variant bg-surface px-4 py-2 md:-top-6 md:-mx-6 md:px-6 lg:-top-8 lg:-mx-8 lg:px-8">
-        <h2 id="selected-heading" className="text-body-lg font-semibold text-on-surface">
-          {selected.label}
-          <span className="ml-3 text-body font-normal tabular-nums text-on-surface-variant">
-            {shownPlan.expectedFinish ? `finishes ${shownPlan.expectedFinish}` : 'cannot finish'}
-            {selected.bestCase && summerPlan === 'likely' ? ` · best case ${selected.bestCase.expectedFinish}` : ''}
-          </span>
-        </h2>
+          negative top offset cancels it and the bar sits flush under the top bar. */}
+      <div className="sticky -top-4 z-sticky flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-outline-variant bg-surface py-2 md:-top-6 lg:-top-8">
+        <div className="min-w-0">
+          <h2 id="selected-heading" className="text-body-lg font-semibold text-on-surface">
+            {selected.label}
+            <span className="ml-3 text-body font-normal tabular-nums text-on-surface-variant">
+              {shownPlan.expectedFinish ? `finishes ${shownPlan.expectedFinish}` : 'cannot finish'}
+            </span>
+          </h2>
+          {shownPlan.expectedFinish && (
+            <p className="mb-0 text-caption tabular-nums text-on-surface-variant">
+              {spanText(shownPlan)} · most hours in one semester: {shownPlan.peakHours}
+            </p>
+          )}
+        </div>
+        {/* On a wide screen the route list stays beside the plan, so this link is only for phones. */}
         <button
           type="button"
           onClick={() => {
@@ -290,13 +297,14 @@ const AcademicPathPage: React.FC = () => {
             heading?.scrollIntoView({ block: 'start' });
             heading?.focus();
           }}
-          className="min-h-11 rounded-md text-caption font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="min-h-11 rounded-md text-caption font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
         >
           Choose another route
         </button>
       </div>
 
-      <div className={`mt-3 grid gap-4 ${selected.condition ? 'lg:grid-cols-2 lg:gap-8' : ''}`}>
+      <div key={`${selected.id}-${summerPlan}`} className="motion-fade">
+      <div className="mt-3 grid gap-4">
         <div className="space-y-1">
           <ExplanationLabel usesGemini={usesGemini} />
           <ShortText key={selected.id} text={adviceFor(selected.id)?.summary ?? ''} className="text-body text-on-surface" />
@@ -346,12 +354,10 @@ const AcademicPathPage: React.FC = () => {
       )}
 
       <p className="mb-0 mt-4 text-caption text-on-surface-variant">
-        <span className="font-medium">From your record:</span> the courses, their order and the hours are set by the
-        academic rules. The bar shows the hours against your limit, and the thin line marks 60% of a full load. A
-        course marked Priority is on your "Take these first" list.
+        Bar: hours against your limit · thin line: 60% of a full load · Priority: on your "Take these first" list.
       </p>
 
-      <ol className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ol className="mt-3 grid gap-4 md:grid-cols-2">
         {(showAllTerms ? shownPlan.terms : shownPlan.terms.slice(0, VISIBLE_TERMS)).map((term) => (
           <li key={term.label}>
             <Card tone="raised" className="h-full p-4">
@@ -449,6 +455,7 @@ const AcademicPathPage: React.FC = () => {
           </CustomButton>
         </div>
       )}
+      </div>
     </section>
   );
 
@@ -535,103 +542,75 @@ const AcademicPathPage: React.FC = () => {
                 Things to watch
               </p>
               <ul className="mt-2 list-disc space-y-1 pl-6 text-body">
-                {(showAllWarnings ? data.advice.watchOuts : data.advice.watchOuts.slice(0, 3)).map((warning) => (
+                {(showAllWarnings ? data.advice.watchOuts : data.advice.watchOuts.slice(0, 2)).map((warning) => (
                   <li key={warning}>{warning}</li>
                 ))}
               </ul>
-              {data.advice.watchOuts.length > 3 && (
+              {data.advice.watchOuts.length > 2 && (
                 <button
                   type="button"
                   aria-expanded={showAllWarnings}
                   onClick={() => setShowAllWarnings((value) => !value)}
                   className="mt-1 min-h-11 rounded-md text-caption font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  {showAllWarnings ? 'Show fewer' : `Show ${data.advice.watchOuts.length - 3} more`}
+                  {showAllWarnings ? 'Show fewer' : `Show ${data.advice.watchOuts.length - 2} more`}
                 </button>
               )}
             </div>
           )}
 
-          <section aria-labelledby="routes-heading" className="mb-6">
-            <h2 id="routes-heading" tabIndex={-1} className="rounded-md text-body-lg font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              Your routes
-            </h2>
-            <p className="mb-3 mt-1 text-caption text-on-surface-variant">
-              Worked out from your record: course seasons, prerequisites and your credit-hour allowance.
-            </p>
-            <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Choose one of your routes">
-              {data.routes
-                .filter((route) => !route.conditional)
-                .map((route) => (
-                  <RouteCard
-                    key={route.id}
-                    route={route}
-                    isSelected={route.id === selectedId}
-                    isRecommended={route.id === data.recommendedRouteId}
-                    fastestFinish={route.id === 'fastest' ? null : fastestFinish}
-                    onSelect={() => choose(route.id)}
-                  />
+          {/* Route list on the left, the chosen plan on the right. Choosing a route swaps the plan in place,
+              so the page does not jump; on a phone the list sits above the plan. */}
+          <div className="mb-6 grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)]">
+            <div className="space-y-5 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+              {[
+                {
+                  id: 'routes-heading',
+                  title: 'Your routes',
+                  note: 'From your record: course seasons, prerequisites and your hour allowance.',
+                  routes: data.routes.filter((route) => !route.conditional),
+                },
+                {
+                  id: 'if-heading',
+                  title: 'If things go your way',
+                  note: 'Only if something outside your control happens. Do not plan around these yet.',
+                  routes: data.routes.filter((route) => route.conditional && route.id !== 'thesisRepeat'),
+                },
+                {
+                  id: 'setback-heading',
+                  title: 'If something goes wrong',
+                  note: 'What a failed bachelor thesis would cost.',
+                  routes: data.routes.filter((route) => route.id === 'thesisRepeat'),
+                },
+              ]
+                .filter((group) => group.routes.length > 0)
+                .map((group) => (
+                  <section key={group.id} aria-labelledby={group.id}>
+                    <h2
+                      id={group.id}
+                      tabIndex={-1}
+                      className="rounded-md text-body font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {group.title}
+                    </h2>
+                    <p className="mb-2 mt-0.5 text-caption text-on-surface-variant">{group.note}</p>
+                    <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1" role="group" aria-labelledby={group.id}>
+                      {group.routes.map((route) => (
+                        <RouteCard
+                          key={route.id}
+                          route={route}
+                          isSelected={route.id === selectedId}
+                          isRecommended={route.id === data.recommendedRouteId}
+                          fastestFinish={route.id === 'fastest' ? null : fastestFinish}
+                          onSelect={() => choose(route.id)}
+                        />
+                      ))}
+                    </div>
+                  </section>
                 ))}
             </div>
-            {selected && !selected.conditional && detail}
-          </section>
-
-          {data.routes.some((route) => route.conditional && route.id !== 'thesisRepeat') && (
-            <section aria-labelledby="if-heading" className="mb-6">
-              <h2 id="if-heading" className="text-body-lg font-semibold text-on-surface">
-                If things go your way
-              </h2>
-              <p className="mb-3 mt-1 text-caption text-on-surface-variant">
-                These could bring your finish forward, but only if something outside your control happens, such as a
-                Summer course opening or passing a makeup exam. Do not plan around them yet.
-              </p>
-              <div
-                className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-                role="group"
-                aria-label="Choose a route that depends on something outside your control"
-              >
-                {data.routes
-                  .filter((route) => route.conditional && route.id !== 'thesisRepeat')
-                  .map((route) => (
-                    <RouteCard
-                      key={route.id}
-                      route={route}
-                      isSelected={route.id === selectedId}
-                      isRecommended={false}
-                      fastestFinish={fastestFinish}
-                      onSelect={() => choose(route.id)}
-                    />
-                  ))}
-              </div>
-              {selected?.conditional && selected.id !== 'thesisRepeat' && detail}
-            </section>
-          )}
-
-          {data.routes.some((route) => route.id === 'thesisRepeat') && (
-            <section aria-labelledby="setback-heading" className="mb-6">
-              <h2 id="setback-heading" className="text-body-lg font-semibold text-on-surface">
-                If something goes wrong
-              </h2>
-              <p className="mb-3 mt-1 text-caption text-on-surface-variant">
-                A setback, not a plan: what a failed bachelor thesis would cost, so you know what is at stake.
-              </p>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" role="group" aria-label="See what a repeated thesis would cost">
-                {data.routes
-                  .filter((route) => route.id === 'thesisRepeat')
-                  .map((route) => (
-                    <RouteCard
-                      key={route.id}
-                      route={route}
-                      isSelected={route.id === selectedId}
-                      isRecommended={false}
-                      fastestFinish={fastestFinish}
-                      onSelect={() => choose(route.id)}
-                    />
-                  ))}
-              </div>
-              {selected?.id === 'thesisRepeat' && detail}
-            </section>
-          )}
+            <div className="min-w-0">{detail}</div>
+          </div>
 
           {data.priorities.length > 0 && (
             <section aria-labelledby="priorities-heading" className="mb-6">

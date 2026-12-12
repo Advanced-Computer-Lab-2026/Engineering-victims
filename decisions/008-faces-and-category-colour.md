@@ -33,6 +33,8 @@ Option B, chosen by the product owner. The rules that keep it honest:
 
 The skin and hair tones in `src/components/Avatar.tsx` are illustration colours, kept in one constant. This follows the same precedent as the sign-in illustration in decision 005.
 
+**Amended 2026-12-12 (product owner):** rule 2 is relaxed for hair only. Men in the demo data were getting long hair, which read as wrong in the demo. A short list of women's first names in `Avatar.tsx` now picks from the long or bun styles; every other name picks from the short styles. Skin tone and colours still come only from the hash.
+
 ### What we borrowed
 
 From the Dribbble references we took faces in lists and coloured course chips. We deliberately did not copy their gradients, 3D renders or stock photos.
