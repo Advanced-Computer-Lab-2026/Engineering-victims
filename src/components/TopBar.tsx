@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, LogOut, Menu, Monitor, Moon, Search, Sun, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, LogOut, Menu, Monitor, Moon, Sun, UserRound } from 'lucide-react';
 import Avatar from './Avatar';
+import PageJump from './PageJump';
 import { useSession } from '../hooks/useSession';
 import { useTheme, type ThemeChoice } from '../hooks/useTheme';
 import { useUnreadCount } from '../hooks/useUnreadCount';
@@ -22,27 +23,13 @@ const TopBar: React.FC<{ onOpenNav: () => void }> = ({ onOpenNav }) => {
   const { user, logout } = useSession();
   const { unreadCount } = useUnreadCount();
   const { theme, setTheme } = useTheme();
-  const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const role = user?.role ?? null;
   const pages = visibleNavItems(role, user?.studentType ?? null);
   const current = navItemForPath(pathname);
-
-  // Ctrl+K / Cmd+K jumps to the page search from anywhere.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   // The account menu closes on Escape (focus returns to its button) or a click outside.
   useEffect(() => {
@@ -64,19 +51,6 @@ const TopBar: React.FC<{ onOpenNav: () => void }> = ({ onOpenNav }) => {
   }, [menuOpen]);
 
   useEffect(() => setMenuOpen(false), [pathname]);
-
-  const jumpTo = (text: string, partial: boolean) => {
-    const wanted = text.trim().toLowerCase();
-    if (!wanted) return;
-    const page = pages.find((item) => {
-      const label = navLabel(item, role).toLowerCase();
-      return partial ? label.includes(wanted) : label === wanted;
-    });
-    if (!page) return;
-    navigate(page.to);
-    setQuery('');
-    searchRef.current?.blur();
-  };
 
   const signOut = () => {
     // Clearing the shared session also collapses the role-gated nav items.
@@ -106,34 +80,7 @@ const TopBar: React.FC<{ onOpenNav: () => void }> = ({ onOpenNav }) => {
         </nav>
       )}
 
-      <div className="relative ml-auto hidden md:block">
-        <label htmlFor="page-jump" className="sr-only">
-          Jump to page
-        </label>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" aria-hidden />
-        <input
-          id="page-jump"
-          ref={searchRef}
-          list="page-jump-options"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            jumpTo(event.target.value, false);
-          }}
-          onKeyDown={(event) => event.key === 'Enter' && jumpTo(query, true)}
-          placeholder="Jump to page"
-          aria-keyshortcuts="Control+K Meta+K"
-          className="h-11 w-64 rounded-lg border border-outline-variant bg-surface-container-low pl-9 pr-16 text-body text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-        />
-        <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-outline-variant px-1.5 font-sans text-caption text-on-surface-variant">
-          Ctrl K
-        </kbd>
-        <datalist id="page-jump-options">
-          {pages.map((item) => (
-            <option key={item.to} value={navLabel(item, role)} />
-          ))}
-        </datalist>
-      </div>
+      <PageJump pages={pages} role={role} />
 
       <Link to="/notifications" aria-label={unreadLabel} title="Notifications" className={`${iconButton} md:ml-0 ml-auto`}>
         <Bell className="h-5 w-5" aria-hidden />
@@ -161,7 +108,7 @@ const TopBar: React.FC<{ onOpenNav: () => void }> = ({ onOpenNav }) => {
           {menuOpen && (
             <div
               id="account-menu"
-              className="absolute right-0 top-full z-dropdown mt-2 w-72 rounded-xl border border-outline-variant bg-surface-container-lowest p-2 shadow-elevation-2"
+              className="motion-pop absolute right-0 top-full z-dropdown mt-2 w-72 rounded-xl border border-outline-variant bg-surface-container-lowest p-2 shadow-elevation-2"
             >
               <div className="flex items-center gap-3 p-2">
                 <Avatar name={user.fullName} size={40} />
