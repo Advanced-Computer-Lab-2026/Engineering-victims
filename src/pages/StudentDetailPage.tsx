@@ -221,7 +221,7 @@ const StudentDetailPage: React.FC = () => {
             )}
           </div>
           {student && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2">
               {canViewSchedule && (
                 <CustomButton
                   variant="secondary"
