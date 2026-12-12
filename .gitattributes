@@ -1,6 +1,5 @@
 # Launchers must keep their own line endings on every clone.
 *.cmd text eol=crlf
 *.command text eol=lf
-*.mjs text eol=lf
 *.pdf binary
 presentation/*.html binary
