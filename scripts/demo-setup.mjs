@@ -173,6 +173,7 @@ ${c.b('Ready. Demo accounts')} (passwords: README, "Database seeding")
                   http://127.0.0.1:5173   mariam.said@student...      Group Projects
                   http://[::1]:5173       samy.elgedaily@student...   My Exam Timetable
   Each address keeps its own login, so six people stay signed in at once.
+  Database: the demo MongoDB on port 27018 (the [setup] line above shows server/.env's own database, which the demo does not use).
   Guide and keys: docs/demo-setup.md
   Leave this window open while presenting. Ctrl+C stops the app.
 `);
