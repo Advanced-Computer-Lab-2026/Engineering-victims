@@ -361,10 +361,11 @@ university-schedule-management/
 │   ├── seed.cjs                 # Rebuild the demo dataset
 │   ├── seed-atlas-baseline.cjs  # Restore the captured Atlas snapshot
 │   └── seed-m2-complete.cjs     # Baseline plus Milestone 2 evaluation data
-├── scripts/                     # Env setup, smoke tests, seed verification
-├── docs/                        # Calendar integration notes
+├── scripts/                     # Env setup, demo setup, smoke tests, seed verification
+├── docs/                        # Calendar integration and demo setup guides
 ├── decisions/                   # One record per UI/UX decision
 ├── .env.example
+├── Start demo (Windows).cmd     # One-click demo setup (Mac: Start demo (Mac).command)
 ├── package.json
 └── README.md
 ```
@@ -526,6 +527,30 @@ test('FR89 own wallet and full history include direction, amount, date, referenc
 ```
 
 ## Installation
+
+### One-click demo setup
+
+The quickest way to run everything on any Windows or Mac laptop:
+
+1. Install [Node.js LTS](https://nodejs.org), [Git](https://git-scm.com) and
+   [MongoDB Community Server](https://www.mongodb.com/try/download/community)
+   (Mac: `brew tap mongodb/brew && brew install mongodb-community`).
+2. Clone this repo (or `git pull` on `main`).
+3. Double-click **`Start demo (Windows).cmd`**, or **`Start demo (Mac).command`** on a Mac.
+
+It updates `main`, installs the packages, creates the env files, asks for any
+missing optional keys (Google Meet, Gemini, Stripe test, team mail; Enter skips),
+starts its own MongoDB replica set on port **27018** (your own MongoDB is not
+touched), loads the demo data and opens http://localhost:5173.
+The full guide, with how to get each key and troubleshooting, is
+[`docs/demo-setup.md`](docs/demo-setup.md).
+
+From a terminal (or an AI assistant): `npm run demo` does the same; `npm run demo -- --yes`
+asks no questions, `--reset` reloads the demo data, `npm run demo:status` and
+`npm run demo:stop` check and stop it. Step-by-step notes for AI assistants are in
+[`AGENTS.md`](AGENTS.md#demo-setup-people-and-ai-assistants).
+
+### Manual setup
 
 Prerequisites: **Node.js 18+** and npm, plus a **MongoDB replica set** — either a
 MongoDB Atlas cluster or a local `mongod` started with `--replSet` (the scheduling
